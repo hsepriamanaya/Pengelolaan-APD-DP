@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manajemen APD - HSE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap">
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#1e2328;--mut:#5d6872;--line:#d3d9de;--or:#f26b1d;--st:#2f5d7c;--ok:#1d7a4a;--err:#b3261e;--okbg:#e3f4ea;--errbg:#fbe9e7;--warn:#fff3d6}
+@media(prefers-color-scheme:dark){:root{--bg:#14181b;--card:#1d2328;--ink:#eceff1;--mut:#9aa6af;--line:#33404a;--or:#ff8a45;--st:#7fb3d5;--ok:#6fd39b;--err:#ff8f86;--okbg:#17352a;--errbg:#3a1f1c;--warn:#3d3416}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{background:#1e2328;color:#fff;padding:14px 16px 18px;position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:repeating-linear-gradient(-45deg,#f26b1d 0 14px,#1e2328 14px 28px)}
+header h1{margin:0;font:700 22px 'Barlow Semi Condensed',sans-serif}
+header span{color:#b9c3ca;font-size:14px}
+header button{background:#2b333a;color:#fff}
+.wrap{max-width:1100px;margin:0 auto}
+nav{display:flex;gap:6px;overflow-x:auto;padding:14px 12px 0}
+nav button{flex:0 0 auto;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+nav button.on{background:var(--or);border-color:var(--or);color:#1e2328}
+main{padding:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:12px}
+h2{margin:0 0 10px;font:700 21px 'Barlow Semi Condensed',sans-serif}
+h3{margin:0;font:700 17px 'Barlow Semi Condensed',sans-serif}
+label{display:block;margin:10px 0 4px;font-weight:600;font-size:14px}
+input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--st);outline-offset:1px}
+button{font:600 15px Barlow,sans-serif;cursor:pointer;border-radius:8px;border:0;padding:9px 14px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.pri{background:var(--or);color:#1e2328}.sec{background:var(--st);color:#fff}.dan{background:var(--err);color:#fff}.gh{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar select,.bar input{width:auto;min-width:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.stat b{display:block;font:700 34px 'Barlow Semi Condensed',sans-serif;line-height:1.1}
+.stat.w{border-color:var(--or)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
+td.wr{white-space:normal}
+tr.low td{background:var(--warn)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600;background:var(--bg);border:1px solid var(--line)}
+.tag.o{background:var(--warn);border-color:var(--or)}.tag.g{background:var(--okbg);color:var(--ok);border-color:var(--ok)}.tag.r{background:var(--errbg);color:var(--err);border-color:var(--err)}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px;background:var(--card)}
+.ch{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.mut{color:var(--mut);font-size:14px}
+.it{display:grid;grid-template-columns:1fr 110px 110px;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.it.k{grid-template-columns:1fr 90px 90px 90px}
+@media(max-width:560px){.it,.it.k{grid-template-columns:1fr 1fr}}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+#login{max-width:380px;margin:40px auto;padding:0 14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:92%;padding:12px 18px;border-radius:10px;background:#1e2328;color:#fff;z-index:9;box-shadow:0 4px 18px rgba(0,0,0,.3)}
+.toast.err{background:var(--err)}
+</style>
+</head>
+<body>
+<header><div><h1>Manajemen APD</h1><span id="who"></span></div><button id="out" hidden onclick="logout()">Keluar</button></header>
+<div id="login" hidden>
+  <div class="box"><h2>Masuk HSE</h2>
+    <label for="lu">Username</label><input id="lu" autocomplete="username">
+    <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+    <div id="lm" class="mut" style="color:var(--err);min-height:22px;margin-top:8px"></div>
+    <button class="pri" style="width:100%;margin-top:8px" id="lb" onclick="doLogin()">Masuk</button></div>
+</div>
+<div class="wrap" id="app" hidden><nav id="nav"></nav><main id="main"></main></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyAQ6NoTx70NaKzR4lWep8_58CkQZjNOD7Q--ThJzq-Mgj5Cnxvsn0nUSUH5qtnakpFVg/exec';
+let TOKEN = sessionStorage.getItem('apd_t'), USER = JSON.parse(sessionStorage.getItem('apd_u') || 'null'), CUR = 'dash';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hariIni = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const isAdmin = () => USER && USER.Peran === 'Admin';
+const dis = () => isAdmin() ? '' : ' disabled title="Hanya untuk Admin"';
+
+async function call(action, data) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data: data || {}, token: TOKEN }) });
+  const j = await r.json();
+  if (!j.ok) { if (j.error === 'SESI_HABIS') { logout('Sesi berakhir, silakan masuk lagi.'); } throw new Error(j.error); }
+  return j.data;
+}
+function toast(t, err) { const e = $('toast'); e.textContent = t; e.className = 'toast' + (err ? ' err' : ''); e.hidden = false; clearTimeout(e._t); e._t = setTimeout(() => e.hidden = true, 4500); }
+async function aksi(fn) { try { await fn(); } catch (e) { toast(e.message, true); } }
+function group(rows) { const g = {}; rows.forEach(r => (g[r.No] = g[r.No] || []).push(r)); return Object.keys(g).map(k => g[k]); }
+function csv(rows, cols, nama) {
+  const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const t = [cols.join(',')].concat(rows.map(r => cols.map(c => q(r[c])).join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/csv' })); a.download = nama + '_' + hariIni() + '.csv'; a.click();
+}
+const link = (u, t) => u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>` : '-';
+
+/* ---------- Login ---------- */
+async function doLogin() {
+  const b = $('lb'); b.disabled = true; $('lm').textContent = '';
+  try { const r = await call('login', { username: $('lu').value.trim(), password: $('lp').value }); TOKEN = r.token; USER = r.user; sessionStorage.setItem('apd_t', TOKEN); sessionStorage.setItem('apd_u', JSON.stringify(USER)); start(); }
+  catch (e) { $('lm').textContent = e.message; }
+  b.disabled = false;
+}
+function logout(m) { TOKEN = null; USER = null; sessionStorage.clear(); $('app').hidden = true; $('out').hidden = true; $('who').textContent = ''; $('login').hidden = false; $('lm').textContent = m || ''; $('lp').value = ''; }
+
+/* ---------- Navigasi ---------- */
+const MENU = [['dash', 'Dashboard', vDash], ['pj', 'Pengajuan', vAjuan], ['tr', 'Serah Terima', vTerima], ['pm', 'Peminjaman', vPinjam], ['st', 'Stok', vStok], ['ms', 'Master APD', vMaster], ['ak', 'Akun', vAkun]];
+function start() {
+  $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; $('who').textContent = USER.Nama + ' · ' + USER.Peran;
+  $('nav').innerHTML = MENU.map(m => `<button id="m-${m[0]}" onclick="go('${m[0]}')">${m[1]}</button>`).join(''); go('dash');
+}
+function go(k) { CUR = k; MENU.forEach(m => $('m-' + m[0]).classList.toggle('on', m[0] === k)); $('main').innerHTML = '<p class="mut">Memuat…</p>'; aksi(MENU.find(m => m[0] === k)[2]); }
+
+/* ---------- Dashboard ---------- */
+async function vDash() {
+  const d = await call('dash');
+  $('main').innerHTML = `<div class="cards">
+  <div class="stat${d.menunggu ? ' w' : ''}"><b>${d.menunggu}</b>Pengajuan menunggu</div>
+  <div class="stat${d.tanpaNik ? ' w' : ''}"><b>${d.tanpaNik}</b>Menunggu, tanpa NIK</div>
+  <div class="stat"><b>${d.dipinjam}</b>Item sedang dipinjam</div>
+  <div class="stat${d.terlambat ? ' w' : ''}"><b>${d.terlambat}</b>Pinjaman terlambat</div></div>
+  <div class="box"><h2>Stok di bawah batas minimum</h2>${d.menipis.length ? `<div class="tw"><table><tr><th>APD</th><th>Tersedia</th><th>Minimum</th></tr>${d.menipis.map(x => `<tr class="low"><td>${esc(x.apd)}</td><td>${esc(x.tersedia)}</td><td>${esc(x.min)}</td></tr>`).join('')}</table></div>` : '<p class="mut">Semua stok di atas batas minimum.</p>'}</div>`;
+}
+
+/* ---------- Pengajuan ---------- */
+async function vAjuan(st) {
+  st = typeof st === 'string' ? st : 'Menunggu';
+  const rs = await call('daftarPengajuan', { status: st === 'Semua' ? '' : st }), gs = group(rs);
+  $('main').innerHTML = `<div class="bar"><select id="fs" onchange="vAjuan(this.value)">${['Menunggu', 'Disetujui', 'Ditolak', 'Semua'].map(x => `<option${x === st ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="gh" onclick="expAjuan()">Ekspor CSV</button><span class="mut">${gs.length} pengajuan</span></div>` +
+    (gs.length ? gs.map(g => { const a = g[0], tn = a.Jenis_ID === 'Tanpa NIK', mn = a.Status === 'Menunggu';
+      return `<div class="card" id="c_${esc(a.No)}"><div class="ch"><h3>${esc(a.No)} · ${esc(a.Nama)}</h3><span>${tn ? '<span class="tag o">Tanpa NIK</span> ' : ''}<span class="tag ${a.Status === 'Disetujui' ? 'g' : a.Status === 'Ditolak' ? 'r' : 'o'}">${esc(a.Status)}</span></span></div>
+      <div class="mut">${esc(a.Tanggal)} · ${esc(a.Perusahaan)} / ${esc(a.Departemen)} · ${tn ? 'Atasan: ' + esc(a.Atasan) : 'NIK/ID ' + esc(a.NIK)}<br>Alasan: ${esc(a.Alasan || '-')}${a.Catatan_HSE ? '<br>Catatan HSE: ' + esc(a.Catatan_HSE) : ''}${a.Diproses_Oleh ? '<br>Diproses: ' + esc(a.Diproses_Oleh) + ' (' + esc(a.Tgl_Proses) + ')' : ''}</div>
+      ${g.map(r => `<div class="it"><span>${esc(r.APD)}</span><span class="mut">Diminta ${esc(r.Jumlah)}</span>${mn ? `<input type="number" min="0" class="sj" data-id="${esc(r.ID)}" value="${esc(r.Jumlah)}" aria-label="Jumlah disetujui">` : `<span>${r.Status === 'Disetujui' ? 'Disetujui ' + esc(r.Jml_Setuju) + (r.Status_Terima === 'Sudah' ? ' · diterima' : ' · belum diterima') : '-'}</span>`}</div>`).join('')}
+      ${mn ? `<label>Catatan HSE</label><input class="ct" placeholder="Opsional">` : ''}
+      <div class="acts">${mn ? `<button class="pri" onclick="proses('${esc(a.No)}','Disetujui')"${dis()}>Setujui</button><button class="dan" onclick="proses('${esc(a.No)}','Ditolak')"${dis()}>Tolak</button>` : ''}${tn ? `<button class="sec" onclick="daftarkan('${esc(a.No)}')"${dis()}>Daftarkan ke Master</button>` : ''}</div></div>`; }).join('') : '<div class="box mut">Tidak ada data.</div>');
+  window._aj = rs;
+}
+function expAjuan() { csv(window._aj || [], ['No', 'Tanggal', 'NIK', 'Nama', 'Perusahaan', 'Departemen', 'APD', 'Jumlah', 'Jml_Setuju', 'Alasan', 'Status', 'Catatan_HSE', 'Diproses_Oleh', 'Status_Terima', 'Jenis_ID', 'Atasan'], 'pengajuan'); }
+function proses(no, kp) {
+  const c = $('c_' + no), setuju = {}; c.querySelectorAll('.sj').forEach(i => setuju[i.dataset.id] = Number(i.value));
+  if (!confirm((kp === 'Disetujui' ? 'Setujui' : 'Tolak') + ' pengajuan ' + no + '?')) return;
+  aksi(async () => { await call('proses', { no, keputusan: kp, setuju, catatan: c.querySelector('.ct').value }); toast('Pengajuan ' + no + ' ' + kp.toLowerCase()); vAjuan($('fs').value); });
+}
+function daftarkan(no) {
+  if (!confirm('Daftarkan pekerja ini ke Master Karyawan dengan ID THL baru?')) return;
+  aksi(async () => { const r = await call('daftarkan', { no }); toast('Terdaftar dengan ID ' + r.id); vAjuan($('fs').value); });
+}
+
+/* ---------- Serah Terima ---------- */
+async function vTerima() {
+  const rs = await call('daftarTerima'); window._tr = rs;
+  $('main').innerHTML = `<div class="box"><h2>Rekap serah terima</h2><div class="bar"><input id="q" placeholder="Cari nama, NIK, nomor, APD" oninput="tabelTr()"><button class="gh" onclick="csv(window._trf,['No','Tgl_Terima','NIK','Nama','APD','Jumlah','TTD_URL','BA_URL'],'serah_terima')">Ekspor CSV</button></div><div class="tw" id="tb"></div></div>`; tabelTr();
+}
+function tabelTr() {
+  const q = $('q').value.toLowerCase(), f = window._tr.filter(r => !q || [r.No, r.NIK, r.Nama, r.APD].join(' ').toLowerCase().includes(q)); window._trf = f;
+  $('tb').innerHTML = `<table><tr><th>Tanggal</th><th>No</th><th>Nama</th><th>NIK/ID</th><th>APD</th><th>Jumlah</th><th>TTD</th><th>BA</th></tr>${f.map(r => `<tr><td>${esc(r.Tgl_Terima)}</td><td>${esc(r.No)}</td><td>${esc(r.Nama)}</td><td>${esc(r.NIK)}</td><td>${esc(r.APD)}</td><td>${esc(r.Jumlah)}</td><td>${link(r.TTD_URL, 'Lihat')}</td><td>${link(r.BA_URL, 'PDF')}</td></tr>`).join('') || '<tr><td colspan="8" class="mut">Belum ada data.</td></tr>'}</table>`;
+}
+
+/* ---------- Peminjaman ---------- */
+async function vPinjam(st) {
+  st = typeof st === 'string' ? st : 'Dipinjam';
+  const rs = await call('daftarPinjam', { status: st === 'Semua' ? '' : st }), gs = group(rs); window._pm = rs;
+  $('main').innerHTML = `<div class="bar"><select id="fp" onchange="vPinjam(this.value)">${['Dipinjam', 'Kembali', 'Semua'].map(x => `<option${x === st ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="gh" onclick="csv(window._pm,['No','Tanggal','Tipe','Peminjam','NIK_Instansi','Pendamping','Tujuan','APD','Jumlah','Tgl_Pinjam','Tgl_Rencana_Kembali','Status','Tgl_Kembali','Jml_Rusak','Jml_Hilang','Catatan','Dicek_Oleh','Atasan'],'peminjaman')">Ekspor CSV</button><span class="mut">${gs.length} transaksi</span></div>` +
+    (gs.length ? gs.map(g => { const a = g[0], out = a.Status === 'Dipinjam', late = out && a.Tgl_Rencana_Kembali < hariIni();
+      return `<div class="card" id="p_${esc(a.No)}"><div class="ch"><h3>${esc(a.No)} · ${esc(a.Peminjam)}</h3><span><span class="tag">${esc(a.Tipe)}</span> ${late ? '<span class="tag r">Terlambat</span> ' : ''}<span class="tag ${out ? 'o' : 'g'}">${esc(a.Status)}</span></span></div>
+      <div class="mut">${esc(a.NIK_Instansi)}${a.Pendamping ? ' · Pendamping: ' + esc(a.Pendamping) : ''}${a.Atasan ? ' · Atasan: ' + esc(a.Atasan) : ''}${a.Tujuan ? '<br>Keperluan: ' + esc(a.Tujuan) : ''}<br>Pinjam ${esc(a.Tgl_Pinjam)} · rencana kembali ${esc(a.Tgl_Rencana_Kembali)} · TTD: ${link(a.TTD_URL, 'Lihat')}${!out ? '<br>Kembali ' + esc(a.Tgl_Kembali) + ' · dicek ' + esc(a.Dicek_Oleh) + (a.Catatan ? ' · ' + esc(a.Catatan) : '') + ' · BA: ' + link(a.BA_URL, 'PDF') : ''}</div>
+      ${g.map(r => out ? `<div class="it k"><span>${esc(r.APD)}</span><span class="mut">Pinjam ${esc(r.Jumlah)}</span><input type="number" min="0" class="rz" data-id="${esc(r.ID)}" value="0" aria-label="Rusak"><input type="number" min="0" class="hl" data-id="${esc(r.ID)}" value="0" aria-label="Hilang"></div>` : `<div class="it"><span>${esc(r.APD)}</span><span class="mut">Pinjam ${esc(r.Jumlah)}</span><span>Rusak ${esc(r.Jml_Rusak || 0)} · Hilang ${esc(r.Jml_Hilang || 0)}</span></div>`).join('')}
+      ${out ? `<div class="mut" style="margin-top:6px">Kolom kanan: jumlah rusak, lalu jumlah hilang. Sisanya dicatat kembali dalam kondisi baik.</div><label>Catatan pengecekan</label><input class="ct" placeholder="Opsional"><div class="acts"><button class="pri" onclick="kembali('${esc(a.No)}')"${dis()}>Catat pengembalian</button></div>` : ''}</div>`; }).join('') : '<div class="box mut">Tidak ada data.</div>');
+}
+function kembali(no) {
+  const c = $('p_' + no), m = {};
+  c.querySelectorAll('.rz').forEach(i => (m[i.dataset.id] = m[i.dataset.id] || { id: i.dataset.id }).rusak = Number(i.value));
+  c.querySelectorAll('.hl').forEach(i => (m[i.dataset.id] = m[i.dataset.id] || { id: i.dataset.id }).hilang = Number(i.value));
+  if (!confirm('Catat pengembalian ' + no + '? Jika ada yang rusak/hilang, berita acara dibuat otomatis.')) return;
+  aksi(async () => { const r = await call('kembali', { no, items: Object.values(m), catatan: c.querySelector('.ct').value }); toast(r.ba ? 'Dicatat. Berita acara kerusakan/kehilangan dibuat.' : 'Pengembalian dicatat'); if (r.ba) window.open(r.ba, '_blank'); vPinjam($('fp').value); });
+}
+
+/* ---------- Stok ---------- */
+async function vStok() {
+  const rs = await call('daftarStok'); window._st = rs;
+  $('main').innerHTML = `<div class="box"><h2>Stok masuk</h2><div class="g3">
+    <div><label for="si">APD</label><select id="si">${rs.filter(r => r.Aktif !== 'N').map(r => `<option value="${esc(r.ID)}">${esc(r.label)}</option>`).join('')}</select></div>
+    <div><label for="sj">Jumlah</label><input id="sj" type="number" min="1" value="1"></div>
+    <div><label for="stj">Masuk ke stok</label><select id="stj"><option value="Umum">Umum (karyawan)</option><option value="Visitor">Tersimpan visitor</option></select></div>
+    <div><label for="sr">Keterangan/No. dokumen</label><input id="sr"></div></div>
+    <div class="acts"><button class="pri" onclick="stokMasuk()"${dis()}>Simpan stok masuk</button></div></div>
+  <div class="box"><h2>Saldo stok</h2><div class="bar"><button class="gh" onclick="csv(window._st,['ID','label','Kategori','Tersedia','Dipinjam','Tersimpan_Visitor','Dipinjam_Visitor','Rusak_Hilang','Stok_Min'],'stok_apd')">Ekspor CSV</button></div><div class="tw"><table><tr><th>APD</th><th>Tersedia</th><th>Dipinjam</th><th>Tersimpan visitor</th><th>Dipinjam visitor</th><th>Rusak/hilang</th><th>Min</th></tr>
+    ${rs.map(r => `<tr class="${r.Aktif !== 'N' && Number(r.Tersedia) < Number(r.Stok_Min) ? 'low' : ''}"><td>${esc(r.label)}${r.Aktif === 'N' ? ' <span class="tag">nonaktif</span>' : ''}</td><td>${esc(r.Tersedia)}</td><td>${esc(r.Dipinjam)}</td><td>${esc(r.Tersimpan_Visitor)}</td><td>${esc(r.Dipinjam_Visitor)}</td><td>${esc(r.Rusak_Hilang)}</td><td>${esc(r.Stok_Min)}</td></tr>`).join('')}</table></div></div>`;
+}
+function stokMasuk() { aksi(async () => { await call('stokMasuk', { id: $('si').value, jumlah: Number($('sj').value), tujuan: $('stj').value, ref: $('sr').value }); toast('Stok masuk tersimpan'); vStok(); }); }
+
+/* ---------- Master APD ---------- */
+async function vMaster() {
+  const rs = await call('daftarStok');
+  $('main').innerHTML = `<div class="box"><h2>Tambah varian APD</h2><div class="g3">
+    <div><label for="mn">Nama APD</label><input id="mn" placeholder="mis. Sepatu Safety"></div>
+    <div><label for="mk">Kategori</label><input id="mk" placeholder="mis. Sepatu"></div>
+    <div><label for="mm">Merk</label><input id="mm"></div>
+    <div><label for="mu">Ukuran</label><input id="mu" placeholder="mis. 42, L"></div>
+    <div><label for="mw">Warna</label><input id="mw" placeholder="mis. Putih"></div>
+    <div><label for="ms">Satuan</label><input id="ms" value="Pcs"></div>
+    <div><label for="mi">Stok minimum</label><input id="mi" type="number" min="0" value="5"></div></div>
+    <div class="acts"><button class="pri" onclick="tambahVarian()"${dis()}>Tambah varian</button></div></div>
+  <div class="box"><h2>Daftar varian</h2><div class="tw"><table><tr><th>ID</th><th>APD</th><th>Stok minimum</th><th>Status</th><th></th></tr>
+    ${rs.map(r => `<tr id="v_${esc(r.ID)}"><td>${esc(r.ID)}</td><td>${esc(r.label)}</td><td><input type="number" min="0" class="mi" value="${esc(r.Stok_Min)}" style="width:90px"></td><td><select class="ak" style="width:110px"><option value="Y"${r.Aktif !== 'N' ? ' selected' : ''}>Aktif</option><option value="N"${r.Aktif === 'N' ? ' selected' : ''}>Nonaktif</option></select></td><td><button class="sec" onclick="simpanV('${esc(r.ID)}')"${dis()}>Simpan</button></td></tr>`).join('')}</table></div>
+    <p class="mut">Mengubah merk, ukuran, atau warna varian yang sudah ada dilakukan langsung di sheet Master_APD.</p></div>`;
+}
+function tambahVarian() {
+  if (!$('mn').value.trim()) return toast('Nama APD wajib diisi', true);
+  aksi(async () => { await call('simpanVarian', { Nama_APD: $('mn').value.trim(), Kategori: $('mk').value.trim(), Merk: $('mm').value.trim(), Ukuran: $('mu').value.trim(), Warna: $('mw').value.trim(), Satuan: $('ms').value.trim() || 'Pcs', Stok_Min: Number($('mi').value) }); toast('Varian ditambahkan'); vMaster(); });
+}
+function simpanV(id) { const r = $('v_' + id); aksi(async () => { await call('simpanVarian', { ID: id, Stok_Min: Number(r.querySelector('.mi').value), Aktif: r.querySelector('.ak').value }); toast('Varian ' + id + ' diperbarui'); }); }
+
+/* ---------- Akun ---------- */
+function vAkun() {
+  $('main').innerHTML = `<div class="box" style="max-width:420px"><h2>Ganti password</h2>
+  <label for="pl">Password lama</label><input id="pl" type="password" autocomplete="current-password">
+  <label for="pb">Password baru (minimal 6 karakter)</label><input id="pb" type="password" autocomplete="new-password">
+  <div class="acts"><button class="pri" onclick="gantiPwd()">Simpan password</button></div></div>`;
+}
+function gantiPwd() { aksi(async () => { await call('gantiPwd', { lama: $('pl').value, baru: $('pb').value }); toast('Password diganti'); $('pl').value = ''; $('pb').value = ''; }); }
+
+/* ---------- Mulai ---------- */
+if (TOKEN && USER) start(); else logout();
+</script>
+</body>
+</html>
