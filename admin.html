@@ -103,7 +103,7 @@ async function doLogin() {
 function logout(m) { TOKEN = null; USER = null; sessionStorage.clear(); $('app').hidden = true; $('out').hidden = true; $('who').textContent = ''; $('login').hidden = false; $('lm').textContent = m || ''; $('lp').value = ''; }
 
 /* ---------- Navigasi ---------- */
-const MENU = [['dash', 'Dashboard', vDash], ['pj', 'Pengajuan', vAjuan], ['tr', 'Serah Terima', vTerima], ['pm', 'Peminjaman', vPinjam], ['st', 'Stok', vStok], ['ms', 'Master APD', vMaster], ['ak', 'Akun', vAkun]];
+const MENU = [['dash', 'Dashboard', vDash], ['pj', 'Pengajuan', vAjuan], ['tr', 'Serah Terima', vTerima], ['pm', 'Peminjaman', vPinjam], ['st', 'Stok', vStok], ['ms', 'Master APD', vMaster], ['kr', 'Karyawan', vKaryawan], ['us', 'Pengguna', vUser], ['ak', 'Akun', vAkun]];
 function start() {
   $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; $('who').textContent = USER.Nama + ' · ' + USER.Peran;
   $('nav').innerHTML = MENU.map(m => `<button id="m-${m[0]}" onclick="go('${m[0]}')">${m[1]}</button>`).join(''); go('dash');
@@ -190,7 +190,7 @@ function stokMasuk() { aksi(async () => { await call('stokMasuk', { id: $('si').
 
 /* ---------- Master APD ---------- */
 async function vMaster() {
-  const rs = await call('daftarStok');
+  const rs = await call('daftarMaster');
   $('main').innerHTML = `<div class="box"><h2>Tambah varian APD</h2><div class="g3">
     <div><label for="mn">Nama APD</label><input id="mn" placeholder="mis. Sepatu Safety"></div>
     <div><label for="mk">Kategori</label><input id="mk" placeholder="mis. Sepatu"></div>
@@ -200,15 +200,66 @@ async function vMaster() {
     <div><label for="ms">Satuan</label><input id="ms" value="Pcs"></div>
     <div><label for="mi">Stok minimum</label><input id="mi" type="number" min="0" value="5"></div></div>
     <div class="acts"><button class="pri" onclick="tambahVarian()"${dis()}>Tambah varian</button></div></div>
-  <div class="box"><h2>Daftar varian</h2><div class="tw"><table><tr><th>ID</th><th>APD</th><th>Stok minimum</th><th>Status</th><th></th></tr>
-    ${rs.map(r => `<tr id="v_${esc(r.ID)}"><td>${esc(r.ID)}</td><td>${esc(r.label)}</td><td><input type="number" min="0" class="mi" value="${esc(r.Stok_Min)}" style="width:90px"></td><td><select class="ak" style="width:110px"><option value="Y"${r.Aktif !== 'N' ? ' selected' : ''}>Aktif</option><option value="N"${r.Aktif === 'N' ? ' selected' : ''}>Nonaktif</option></select></td><td><button class="sec" onclick="simpanV('${esc(r.ID)}')"${dis()}>Simpan</button></td></tr>`).join('')}</table></div>
-    <p class="mut">Mengubah merk, ukuran, atau warna varian yang sudah ada dilakukan langsung di sheet Master_APD.</p></div>`;
+  <div class="box"><h2>Daftar varian</h2><p class="mut">Ubah isian pada baris, lalu klik Simpan di baris yang sama.</p><div class="tw"><table><tr><th>ID</th><th>Nama APD</th><th>Kategori</th><th>Merk</th><th>Ukuran</th><th>Warna</th><th>Satuan</th><th>Min</th><th>Status</th><th></th></tr>
+    ${rs.map(r => `<tr id="v_${esc(r.ID)}"><td>${esc(r.ID)}</td>${['Nama_APD', 'Kategori', 'Merk', 'Ukuran', 'Warna', 'Satuan'].map(k => `<td><input data-k="${k}" value="${esc(r[k])}" style="width:${k === 'Nama_APD' ? 160 : 100}px"></td>`).join('')}<td><input data-k="Stok_Min" type="number" min="0" value="${esc(r.Stok_Min)}" style="width:70px"></td><td><select data-k="Aktif" style="width:110px"><option value="Y"${r.Aktif !== 'N' ? ' selected' : ''}>Aktif</option><option value="N"${r.Aktif === 'N' ? ' selected' : ''}>Nonaktif</option></select></td><td><button class="sec" onclick="simpanV('${esc(r.ID)}')"${dis()}>Simpan</button></td></tr>`).join('')}</table></div></div>`;
 }
 function tambahVarian() {
   if (!$('mn').value.trim()) return toast('Nama APD wajib diisi', true);
   aksi(async () => { await call('simpanVarian', { Nama_APD: $('mn').value.trim(), Kategori: $('mk').value.trim(), Merk: $('mm').value.trim(), Ukuran: $('mu').value.trim(), Warna: $('mw').value.trim(), Satuan: $('ms').value.trim() || 'Pcs', Stok_Min: Number($('mi').value) }); toast('Varian ditambahkan'); vMaster(); });
 }
-function simpanV(id) { const r = $('v_' + id); aksi(async () => { await call('simpanVarian', { ID: id, Stok_Min: Number(r.querySelector('.mi').value), Aktif: r.querySelector('.ak').value }); toast('Varian ' + id + ' diperbarui'); }); }
+function simpanV(id) {
+  const o = { ID: id }; $('v_' + id).querySelectorAll('[data-k]').forEach(e => o[e.dataset.k] = e.dataset.k === 'Stok_Min' ? Number(e.value) : e.value.trim());
+  if (!o.Nama_APD) return toast('Nama APD tidak boleh kosong', true);
+  aksi(async () => { await call('simpanVarian', o); toast('Varian ' + id + ' diperbarui'); });
+}
+
+/* ---------- Karyawan ---------- */
+async function vKaryawan() {
+  window._kr = await call('daftarKaryawan');
+  $('main').innerHTML = `<div class="box"><h2>Tambah atau ubah karyawan</h2><div class="g3">
+    <div><label for="kn">NIK/ID</label><input id="kn"></div><div><label for="km">Nama</label><input id="km"></div>
+    <div><label for="kp">Perusahaan</label><input id="kp"></div><div><label for="kd">Departemen</label><input id="kd"></div><div><label for="kj">Jabatan</label><input id="kj"></div></div>
+    <div class="acts"><button class="pri" onclick="simpanKr()"${dis()}>Simpan karyawan</button><button class="gh" onclick="isiKr(-1)">Kosongkan isian</button></div></div>
+  <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin kolom dari Excel dengan urutan NIK, Nama, Perusahaan, Departemen, Jabatan (baris judul boleh ikut), lalu tempel di bawah. NIK yang sudah ada akan diperbarui.</p>
+    <textarea id="ki" rows="5" placeholder="Tempel data di sini"></textarea><div class="acts"><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div></div>
+  <div class="box"><h2>Daftar karyawan</h2><div class="bar"><input id="kq" placeholder="Cari nama, NIK, perusahaan…" oninput="tabelKr()"><span class="mut" id="kc"></span></div><div class="tw" id="kt"></div></div>`;
+  tabelKr();
+}
+function tabelKr() {
+  const q = $('kq').value.toLowerCase(), f = [];
+  window._kr.forEach((r, i) => { if (!q || [r.NIK, r.Nama, r.Perusahaan, r.Departemen, r.Jabatan].join(' ').toLowerCase().includes(q)) f.push([r, i]); });
+  $('kc').textContent = f.length + ' dari ' + window._kr.length;
+  $('kt').innerHTML = `<table><tr><th>NIK/ID</th><th>Nama</th><th>Perusahaan</th><th>Departemen</th><th>Jabatan</th><th></th></tr>${f.slice(0, 300).map(([r, i]) => `<tr><td>${esc(r.NIK)}</td><td>${esc(r.Nama)}</td><td>${esc(r.Perusahaan)}</td><td>${esc(r.Departemen)}</td><td>${esc(r.Jabatan)}</td><td><button class="gh" onclick="isiKr(${i})">Ubah</button> <button class="dan" onclick="hapusKr(${i})"${dis()}>Hapus</button></td></tr>`).join('') || '<tr><td colspan="6" class="mut">Tidak ada data.</td></tr>'}</table>` + (f.length > 300 ? '<p class="mut">Menampilkan 300 data pertama. Gunakan pencarian untuk mempersempit.</p>' : '');
+}
+function isiKr(i) { const r = i < 0 ? {} : window._kr[i]; $('kn').value = r.NIK || ''; $('km').value = r.Nama || ''; $('kp').value = r.Perusahaan || ''; $('kd').value = r.Departemen || ''; $('kj').value = r.Jabatan || ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function simpanKr() {
+  if (!$('kn').value.trim() || !$('km').value.trim()) return toast('NIK dan Nama wajib diisi', true);
+  aksi(async () => { await call('simpanKaryawan', { NIK: $('kn').value, Nama: $('km').value, Perusahaan: $('kp').value, Departemen: $('kd').value, Jabatan: $('kj').value }); toast('Karyawan tersimpan'); vKaryawan(); });
+}
+function hapusKr(i) { const r = window._kr[i]; if (!confirm('Hapus ' + r.Nama + ' (' + r.NIK + ') dari master?')) return; aksi(async () => { await call('hapusKaryawan', { NIK: r.NIK }); toast('Karyawan dihapus'); vKaryawan(); }); }
+function impKr() {
+  const rows = $('ki').value.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(c => c.length > 1 || c[0]).map(c => ({ NIK: c[0], Nama: c[1], Perusahaan: c[2], Departemen: c[3], Jabatan: c[4] }));
+  if (rows.length && /^nik/i.test(rows[0].NIK || '')) rows.shift();
+  if (!rows.length) return toast('Tempel data terlebih dahulu', true);
+  if (!confirm('Impor ' + rows.length + ' baris?')) return;
+  aksi(async () => { const r = await call('impKaryawan', { rows }); toast(r.baru + ' karyawan baru, ' + r.ubah + ' diperbarui'); vKaryawan(); });
+}
+
+/* ---------- Pengguna HSE ---------- */
+async function vUser() {
+  if (!isAdmin()) { $('main').innerHTML = '<div class="box mut">Menu ini hanya untuk Admin.</div>'; return; }
+  const us = await call('daftarUser'); window._us = us;
+  $('main').innerHTML = `<div class="box"><h2>Tambah atau ubah pengguna HSE</h2><div class="g3">
+    <div><label for="un">Username</label><input id="un" autocapitalize="none"></div><div><label for="uf">Nama</label><input id="uf"></div>
+    <div><label for="ur">Peran</label><select id="ur"><option>Viewer</option><option>Admin</option></select></div>
+    <div><label for="up">Password</label><input id="up" type="password" autocomplete="new-password" placeholder="Kosongkan jika tidak diubah"></div></div>
+    <p class="mut">Admin bisa mengubah data, Viewer hanya melihat. Untuk reset password, isi Username yang sama dengan password baru.</p>
+    <div class="acts"><button class="pri" onclick="simpanUs()">Simpan pengguna</button></div></div>
+  <div class="box"><h2>Daftar pengguna</h2><div class="tw"><table><tr><th>Username</th><th>Nama</th><th>Peran</th><th></th></tr>${us.map((x, i) => `<tr><td>${esc(x.Username)}</td><td>${esc(x.Nama)}</td><td><span class="tag ${x.Peran === 'Admin' ? 'o' : ''}">${esc(x.Peran)}</span></td><td><button class="gh" onclick="isiUs(${i})">Ubah</button> <button class="dan" onclick="hapusUs(${i})">Hapus</button></td></tr>`).join('')}</table></div></div>`;
+}
+function isiUs(i) { const x = window._us[i]; $('un').value = x.Username; $('uf').value = x.Nama; $('ur').value = x.Peran; $('up').value = ''; window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function simpanUs() { aksi(async () => { await call('simpanUser', { Username: $('un').value, Nama: $('uf').value, Peran: $('ur').value, Password: $('up').value }); toast('Pengguna tersimpan'); vUser(); }); }
+function hapusUs(i) { const x = window._us[i]; if (!confirm('Hapus pengguna ' + x.Username + '?')) return; aksi(async () => { await call('hapusUser', { Username: x.Username }); toast('Pengguna dihapus'); vUser(); }); }
 
 /* ---------- Akun ---------- */
 function vAkun() {
