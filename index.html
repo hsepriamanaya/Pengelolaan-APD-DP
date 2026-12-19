@@ -47,6 +47,7 @@ canvas{width:100%;height:150px;background:#fff;border:1px dashed var(--mut);bord
 table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
 th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
 .tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:13px;font-weight:600;background:var(--bg)}
+.dl{display:inline-block;margin:10px 8px 0 0;padding:11px 16px;border-radius:8px;background:var(--st);color:#fff!important;font-weight:600;text-decoration:none}
 .banner{background:var(--errbg);color:var(--err);padding:10px 14px;text-align:center}
 </style>
 </head>
@@ -131,6 +132,38 @@ function initSig(id) {
 function clearSig(id) { const c = $(id); c.getContext('2d').clearRect(0, 0, c.width, c.height); c._d = 0; }
 function getSig(id) { const c = $(id); return c._d ? c.toDataURL('image/png') : null; }
 
+/* ---------- Bukti berupa gambar (otomatis terunduh) ---------- */
+function bukti(msgId, r, judul) {
+  const d = r.detail; if (!d) return;
+  const lg = new Image();
+  lg.onload = lg.onerror = () => {
+    const vis = d.tipe === 'Visitor', ft = [['Nama', d.nama]];
+    if (vis) { ft.push(['Instansi', d.perusahaan || '-'], ['Pendamping', d.pendamping || '-'], ['Tujuan', d.tujuan || '-']); }
+    else { ft.push(['NIK / ID', d.nik && d.nik !== '-' ? d.nik : 'Tanpa NIK'], ['Jabatan', d.jabatan || '-'], ['Perusahaan', d.perusahaan || '-'], ['Departemen', d.departemen || '-']); if (d.atasan) ft.push(['Atasan/Pengawas', d.atasan]); }
+    if (d.alasan) ft.push(['Alasan', d.alasan]); if (d.kembali) ft.push(['Rencana kembali', d.kembali]);
+    const W = 900, H = 400 + ft.length * 32 + d.items.length * 40 + 120, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), T = (t, px, py, f, col, al, mw) => { x.font = f; x.fillStyle = col || '#1e2328'; x.textAlign = al || 'left'; x.fillText(String(t == null ? '' : t), px, py, mw); };
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H);
+    for (let i = 0; i < W; i += 40) { x.fillStyle = (i / 40) % 2 ? '#1e2328' : '#f26b1d'; x.fillRect(i, 0, 40, 12); x.fillRect(i, H - 12, 40, 12); }
+    if (lg.width) x.drawImage(lg, 30, 34, lg.width * 56 / lg.height, 56);
+    T('PT. DIZAMATRA POWERINDO', W - 30, 62, 'bold 20px Arial', '#1e2328', 'right'); T('SITE - LAHAT', W - 30, 86, '14px Arial', '#5d6872', 'right');
+    T(judul, W / 2, 148, 'bold 30px Arial', '#1e2328', 'center');
+    x.fillStyle = '#eef1f3'; x.fillRect(30, 168, W - 60, 92); x.fillStyle = '#f26b1d'; x.fillRect(30, 168, 8, 92);
+    T('NOMOR', 56, 196, '14px Arial', '#5d6872'); T(r.no, 56, 244, 'bold 44px Arial', '#1e2328');
+    T(String(d.tanggal || '').slice(0, 16), W - 50, 196, '15px Arial', '#5d6872', 'right');
+    let y = 300; ft.forEach(f => { T(f[0], 40, y, 'bold 18px Arial'); T(': ' + f[1], 230, y, '18px Arial', '#1e2328', 'left', W - 270); y += 32; });
+    y += 14; x.fillStyle = '#1e2328'; x.fillRect(30, y - 26, W - 60, 36); T('NO', 44, y, 'bold 16px Arial', '#fff'); T('APD', 100, y, 'bold 16px Arial', '#fff'); T('JUMLAH', W - 44, y, 'bold 16px Arial', '#fff', 'right');
+    y += 36; d.items.forEach((it, i) => { T(i + 1, 44, y, '17px Arial'); T(it.label, 100, y, '17px Arial', '#1e2328', 'left', W - 260); T(it.jumlah, W - 44, y, 'bold 17px Arial', '#1e2328', 'right'); x.fillStyle = '#d3d9de'; x.fillRect(30, y + 12, W - 60, 1); y += 40; });
+    y += 20; const st = d.jenis === 'permintaan' ? 'Status: menunggu persetujuan HSE' : 'Status: peminjaman tercatat';
+    T(st, 40, y, 'bold 17px Arial', '#c94f0a');
+    T(d.jenis === 'permintaan' ? 'Simpan gambar ini. Nomor di atas dibutuhkan saat penerimaan APD setelah disetujui HSE.' : 'Tunjukkan bukti ini saat mengembalikan APD ke HSE.', 40, y + 30, '15px Arial', '#5d6872', 'left', W - 80);
+    const url = c.toDataURL('image/png'), el = $(msgId); if (!el) return;
+    el.insertAdjacentHTML('beforeend', `<img src="${url}" alt="Bukti ${esc(r.no)}" style="width:100%;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fff"><div><a class="dl" download="${esc(r.no)}.png" href="${url}">Unduh gambar bukti</a><a class="dl" href="formulir.html?no=${encodeURIComponent(r.no)}" target="_blank" rel="noopener">Cetak formulir resmi</a></div>`);
+    const a = document.createElement('a'); a.href = url; a.download = r.no + '.png'; document.body.appendChild(a); a.click(); a.remove();
+  };
+  lg.src = 'img/logo.png';
+}
+
 /* ---------- Tab: Pengajuan ---------- */
 function renderAj() {
   $('t-aj').innerHTML = `<h2>Pengajuan APD</h2><p class="sub">Isi pengajuan, lalu simpan nomor yang muncul untuk mengambil APD.</p>
@@ -140,7 +173,7 @@ function renderAj() {
   <label for="aj_kt">Keterangan tambahan (opsional)</label><textarea id="aj_kt" rows="2"></textarea>
   <button class="pri" id="aj_go">Kirim pengajuan</button><div id="aj_m" class="msg"></div>`;
   $('aj_go').onclick = () => kirim($('aj_go'), 'ajukan', Object.assign(getId('aj_'), { items: getItems('aj_'), alasan: $('aj_al').value + ($('aj_kt').value ? ' - ' + $('aj_kt').value : '') }), 'aj_m',
-    r => { renderAj(); msg('aj_m', `Pengajuan terkirim. Nomor Anda:<div class="no">${esc(r.no)}</div>Simpan nomor ini. Setelah disetujui HSE, gunakan di tab Penerimaan.`, true); });
+    r => { renderAj(); bukti('aj_m', r, 'BUKTI PENGAJUAN APD'); msg('aj_m', `Pengajuan terkirim. Nomor Anda:<div class="no">${esc(r.no)}</div>Simpan nomor ini. Setelah disetujui HSE, gunakan di tab Penerimaan.`, true); });
 }
 
 /* ---------- Tab: Penerimaan ---------- */
@@ -154,7 +187,7 @@ async function cariTr() {
   const no = $('tr_no').value.trim(); if (!no) return;
   $('tr_m').className = 'msg'; $('tr_m').innerHTML = '';
   try {
-    const r = await call('cari', { no });
+    const cr = await call('cari', { no }); if (cr.jenis !== 'permintaan') throw new Error('Nomor ini adalah nomor peminjaman. Kembalikan APD langsung ke HSE.'); const r = cr.items;
     const siap = r.some(x => x.status === 'Disetujui' && x.terima !== 'Sudah');
     $('tr_res').innerHTML = `<table><tr><th>APD</th><th>Diminta</th><th>Disetujui</th><th>Status</th></tr>` +
       r.map(x => `<tr><td>${esc(x.apd)}</td><td>${esc(x.jumlah)}</td><td>${x.status === 'Disetujui' ? esc(x.setuju) : '-'}</td><td><span class="tag">${x.terima === 'Sudah' ? 'Sudah diterima' : x.status === 'Menunggu' ? 'Menunggu HSE' : esc(x.status)}</span>${x.catatan ? '<br>' + esc(x.catatan) : ''}</td></tr>`).join('') + '</table>' +
@@ -181,7 +214,7 @@ function renderPj() {
   $('pj_go').onclick = () => {
     const s = getSig('pj_sig'); if (!s) return msg('pj_m', 'Tanda tangan wajib diisi.', false);
     kirim($('pj_go'), 'pinjam', Object.assign(getId('pj_'), { tipe: 'Karyawan', items: getItems('pj_'), tglPinjam: $('pj_t1').value, tglKembali: $('pj_t2').value, tujuan: $('pj_tj').value, ttd: s }), 'pj_m',
-      r => { renderPj(); msg('pj_m', `Peminjaman tercatat. Nomor:<div class="no">${esc(r.no)}</div>Kembalikan APD ke HSE sebelum tanggal rencana kembali.`, true); });
+      r => { renderPj(); bukti('pj_m', r, 'BUKTI PEMINJAMAN APD'); msg('pj_m', `Peminjaman tercatat. Nomor:<div class="no">${esc(r.no)}</div>Kembalikan APD ke HSE sebelum tanggal rencana kembali.`, true); });
   };
 }
 
@@ -200,7 +233,7 @@ function renderVs() {
   $('vs_go').onclick = () => {
     const s = getSig('vs_sig'); if (!s) return msg('vs_m', 'Tanda tangan wajib diisi.', false);
     kirim($('vs_go'), 'pinjam', { tipe: 'Visitor', peminjam: $('vs_nm').value, instansi: $('vs_in').value, pendamping: $('vs_pd').value, tujuan: $('vs_tj').value, items: getItems('vs_'), tglPinjam: $('vs_t1').value, tglKembali: $('vs_t2').value, ttd: s }, 'vs_m',
-      r => { renderVs(); msg('vs_m', `Peminjaman visitor tercatat. Nomor:<div class="no">${esc(r.no)}</div>Kembalikan APD ke HSE saat keluar area.`, true); });
+      r => { renderVs(); bukti('vs_m', r, 'BUKTI PEMINJAMAN APD VISITOR'); msg('vs_m', `Peminjaman visitor tercatat. Nomor:<div class="no">${esc(r.no)}</div>Kembalikan APD ke HSE saat keluar area.`, true); });
   };
 }
 

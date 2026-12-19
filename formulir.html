@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formulir APD</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9ecef;font:12px/1.35 Arial,Helvetica,sans-serif;color:#000}
+.tool{max-width:210mm;margin:10px auto;padding:10px 12px;background:#1e2328;color:#fff;display:flex;gap:10px;flex-wrap:wrap;align-items:center;border-radius:8px}
+.tool select,.tool button{font:600 14px Arial;padding:8px 12px;border-radius:6px;border:0}
+.tool button{background:#f26b1d;color:#1e2328;cursor:pointer}
+.tool .t{flex:1;font-weight:bold}
+.err{max-width:210mm;margin:10px auto;padding:12px;background:#fbe9e7;color:#b3261e;border-radius:8px}
+.form{width:210mm;min-height:285mm;margin:10px auto;background:#fff;border:1px solid #000;padding:8mm 8mm 6mm;page-break-after:always}
+.form:last-child{page-break-after:auto}
+.logo{text-align:center}.logo img{height:15mm}
+h1{font-size:15px;text-align:center;margin:3mm 0 2mm}
+.chk{display:flex;justify-content:center;gap:12mm;margin-bottom:3mm;font-weight:bold;font-size:11px}
+.box{display:inline-block;width:12mm;height:5mm;border:1px solid #000;vertical-align:middle;margin-right:3mm;text-align:center;line-height:5mm;font-size:13px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #000;padding:2px 5px;font-size:11px}
+.id td{border:0;padding:1.6mm 4px;font-size:11px}
+.id{border:1px solid #000}
+.id td:first-child{width:62mm}
+.std th{background:#fff;text-align:center;font-size:11px}
+.std td{height:6.5mm}
+.std .j{width:18mm;text-align:center}
+.sig{margin-top:8mm}
+.sig td{border:0;text-align:center;font-size:11px;vertical-align:bottom;height:34mm;width:33%}
+.sig .nm{display:block;margin-top:2mm}
+.cat{margin-top:6mm;font-size:11px;min-height:22mm}
+.dt{display:inline-table;width:auto;margin-right:6mm;margin-top:3mm}
+.dt th{background:#44546a;color:#fff;font-weight:normal;font-size:10px}
+.dt td{height:9mm;min-width:26mm}
+h4{margin:6mm 0 0;font-size:12px;font-style:italic}
+@media print{body{background:#fff}.tool,.err{display:none}.form{margin:0;border:1px solid #000;width:auto;min-height:277mm}@page{size:A4;margin:8mm}}
+</style>
+</head>
+<body>
+<div class="tool" id="tool"></div>
+<div id="out"></div>
+<script>
+const API = 'https://script.google.com/macros/s/AKfycbyAQ6NoTx70NaKzR4lWep8_58CkQZjNOD7Q--ThJzq-Mgj5Cnxvsn0nUSUH5qtnakpFVg/exec';
+const Q = new URLSearchParams(location.search), NO = Q.get('no');
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DOTS = '………………………………………………………………………………';
+function hari(t) { if (!t) return ''; const d = new Date(String(t).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+async function call(action, data) {
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, data }) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error); return j.data;
+}
+function form(tipe, h, items) {
+  const P = tipe === 'permintaan', has = !!h; h = h || {}; items = items || [];
+  const baru = /baru/i.test(h.alasan || ''), rusak = /rusak|hilang/i.test(h.alasan || '');
+  const std = P ? ['Helm Safety', 'Sepatu Safety'] : ['Helm Safety', 'Sepatu Safety', 'Rompi'];
+  const slot = i => { const it = items[i]; if (it) return { n: (i + 1) + '. ' + it.apd, j: it.jumlah }; return { n: (i + 1) + '.' + (!items.length && std[i] ? ' ' + std[i] : ''), j: '' }; };
+  const v = x => ': ' + (x ? esc(x) : DOTS);
+  const idrow = [['Nama', h.nama], ['Jabatan', h.jabatan], ['No Karyawan / <i>Employee Number</i>', h.nik || (h.tipe === 'Visitor' ? h.instansi : '')], ['Dept. / Bagian', h.departemen], ['Lokasi', has ? 'Site Lahat' : ''], ['Hari dan Tanggal', hari(h.tanggal)]];
+  let rows = ''; for (let r = 0; r < 6; r++) { const a = slot(r), b = slot(r + 6); rows += `<tr><td>${esc(a.n)}</td><td class="j">${esc(a.j)}</td><td>${esc(b.n)}</td><td class="j">${esc(b.j)}</td></tr>`; }
+  const cat = P ? (has && h.atasan ? 'Atasan/pengawas: ' + esc(h.atasan) : '') : [h.tipe === 'Visitor' ? 'Visitor' + (h.instansi ? ' - ' + esc(h.instansi) : '') + (h.pendamping ? ', pendamping: ' + esc(h.pendamping) : '') : '', h.tujuan ? 'Keperluan: ' + esc(h.tujuan) : '', h.kembali ? 'Rencana kembali: ' + esc(h.kembali) : ''].filter(Boolean).join('<br>');
+  const sg = (a, b) => `<td>${a}<span class="nm">(…………………………………)</span>${b}</td>`;
+  const dt = (j) => `<table class="dt"><tr><th colspan="3">${j}</th></tr><tr><th>Tanggal</th><th>Oleh</th><th>Tanda tangan</th></tr><tr><td></td><td></td><td></td></tr></table>`;
+  return `<section class="form"><div class="logo"><img src="img/logo.png" alt="Dizamatra Powerindo"></div>
+  <h1>FORMULIR ${P ? 'PERMINTAAN' : 'PEMINJAMAN'} ALAT PELINDUNG DIRI (APD)</h1>
+  ${P ? `<div class="chk"><span><span class="box">${baru ? '✓' : ''}</span>BARU</span><span><span class="box">${rusak ? '✓' : ''}</span>RUSAK</span></div>` : ''}
+  ${has && h.no ? `<div style="text-align:right;font-size:10px;margin-bottom:1mm">No: <b>${esc(h.no)}</b></div>` : ''}
+  <table class="id">${idrow.map(r => `<tr><td>${r[0]}</td><td>${v(r[1])}</td></tr>`).join('')}</table>
+  <table class="std"><tr><th colspan="4">STANDAR ALAT PELINDUNG DIRI</th></tr><tr><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th></tr>${rows}</table>
+  <table class="sig"><tr><td>Pemohon :<br><br><br><br>${has && h.nama ? '<span style="display:block;margin-top:14mm"></span>' : ''}</td><td>Diperiksa Oleh :</td><td>Menyetujui oleh :</td></tr>
+  <tr>${sg('Karyawan', '')}${sg('Section Head / Foreman', '')}${sg(P ? 'Manager HSE' : 'Safety Officer', '')}</tr></table>
+  <div class="cat">Catatan / <i>Note</i> :<br>${cat}</div>
+  ${P ? `<h4>Diterima</h4>${dt('&nbsp;')}<span style="font-size:11px">Safety Officer: (………………………………)</span>` : `${dt('Diterima')}${dt('Dikembalikan')}`}
+  </section>`;
+}
+function render(list) { $('out').innerHTML = list.join(''); }
+function pilih() {
+  const j = $('jn').value, k = [];
+  if (j !== 'peminjaman') k.push(form('permintaan')); if (j !== 'permintaan') k.push(form('peminjaman')); render(k);
+}
+(async function () {
+  if (NO) {
+    $('tool').innerHTML = '<span class="t">Formulir ' + esc(NO) + '</span><button onclick="window.print()">Cetak / Simpan PDF</button>';
+    try { const r = await call('cari', { no: NO }); render([form(r.jenis, r.head, r.items)]); }
+    catch (e) { $('tool').insertAdjacentHTML('afterend', '<div class="err">' + esc(e.message) + '</div>'); }
+  } else {
+    $('tool').innerHTML = '<span class="t">Formulir kosong</span><select id="jn" onchange="pilih()"><option value="keduanya">Keduanya</option><option value="permintaan">Permintaan APD</option><option value="peminjaman">Peminjaman APD</option></select><button onclick="window.print()">Cetak / Simpan PDF</button>';
+    pilih();
+  }
+})();
+</script>
+</body>
+</html>
