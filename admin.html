@@ -54,6 +54,29 @@ tr.low td{background:var(--warn)}
 #login{max-width:380px;margin:40px auto;padding:0 14px}
 .btn{display:inline-block;padding:9px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;color:var(--ink)}
 .vg{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}.vc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.vc h3{margin:6px 0 0}.vi{height:130px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:8px;margin-bottom:6px}.vi img{max-height:120px;max-width:100%;object-fit:contain}.vi span{font-size:54px}.tot{font:700 36px 'Barlow Semi Condensed',sans-serif;line-height:1.1;margin:2px 0 6px}.tot small{font:500 14px Barlow,sans-serif;color:var(--mut)}.tot.lw{color:var(--err)}.chip{display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:99px;border:1px solid var(--line);font-size:13px}.chip.low{background:var(--warn);border-color:var(--or)}
+body.pv-on{overflow:hidden}
+#pv{position:fixed;inset:0;overflow:auto;background:#e9ecef;z-index:20;color:#000;font:12px/1.35 Arial,Helvetica,sans-serif}
+#pv .tool{position:sticky;top:0;z-index:2;max-width:210mm;margin:0 auto;padding:10px 12px;background:#1e2328;color:#fff;display:flex;gap:10px;align-items:center;border-radius:0 0 8px 8px}
+#pv .tool .t{flex:1;font-weight:bold;font-size:14px}
+#pv .tool button{background:#f26b1d;color:#1e2328;font:600 14px Arial;padding:8px 12px}
+#pv .tool button.x2{background:#2b333a;color:#fff}
+#pv .form{width:210mm;min-height:285mm;margin:10px auto;background:#fff;color:#000;border:1px solid #000;padding:8mm 8mm 6mm;page-break-after:always}
+#pv .form:last-child{page-break-after:auto}
+#pv .logo{text-align:center}#pv .logo img{height:15mm}
+#pv h1{font:bold 15px Arial;text-align:center;margin:3mm 0 2mm;color:#000}
+#pv .chk{display:flex;justify-content:center;gap:12mm;margin-bottom:3mm;font-weight:bold;font-size:11px}
+#pv .box{display:inline-block;width:12mm;height:5mm;border:1px solid #000;vertical-align:middle;margin-right:3mm;text-align:center;line-height:5mm;font-size:13px}
+#pv table{border-collapse:collapse;width:100%}
+#pv td,#pv th{border:1px solid #000;padding:2px 5px;font-size:11px;white-space:normal;vertical-align:middle;text-align:left;color:#000;background:transparent}
+#pv .id{border:1px solid #000}#pv .id td{border:0;padding:1.6mm 4px}#pv .id td:first-child{width:62mm}
+#pv .std th{text-align:center}#pv .std td{height:6.5mm}#pv .std .j{width:18mm;text-align:center}
+#pv .sig{margin-top:6mm}#pv .sig td{border:0;text-align:center;width:33%}
+#pv .sig tr:first-child td{vertical-align:top;height:30mm}#pv .sig tr:last-child td{vertical-align:top;height:10mm}
+#pv .cat{margin-top:6mm;font-size:11px;min-height:22mm}
+#pv .dt{display:inline-table;width:auto;margin-right:6mm;margin-top:3mm}
+#pv .dt th{background:#44546a;color:#fff;font-weight:normal;font-size:10px;text-align:center}#pv .dt td{height:9mm;min-width:26mm}
+#pv h4{margin:6mm 0 0;font:italic bold 12px Arial;color:#000}
+@media print{body.pv-on>*:not(#pv){display:none!important}#pv{position:static;overflow:visible;background:#fff}#pv .tool{display:none}#pv .form{margin:0;width:auto;min-height:277mm}@page{size:A4;margin:8mm}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);max-width:92%;padding:12px 18px;border-radius:10px;background:#1e2328;color:#fff;z-index:9;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 .toast.err{background:var(--err)}
 </style>
@@ -69,6 +92,7 @@ tr.low td{background:var(--warn)}
 </div>
 <div class="wrap" id="app" hidden><nav id="nav"></nav><main id="main"></main></div>
 <div id="toast" class="toast" hidden></div>
+<div id="pv" hidden></div>
 
 <script>
 const API = 'https://script.google.com/macros/s/AKfycbyAQ6NoTx70NaKzR4lWep8_58CkQZjNOD7Q--ThJzq-Mgj5Cnxvsn0nUSUH5qtnakpFVg/exec';
@@ -105,35 +129,36 @@ async function doLogin() {
 function logout(m) { TOKEN = null; USER = null; sessionStorage.clear(); $('app').hidden = true; $('out').hidden = true; $('who').textContent = ''; $('login').hidden = false; $('lm').textContent = m || ''; $('lp').value = ''; }
 
 /* ---------- Navigasi ---------- */
-const MENU = [['dash', 'Dashboard', vDash], ['pj', 'Pengajuan', vAjuan], ['tr', 'Serah Terima', vTerima], ['pm', 'Peminjaman', vPinjam], ['sv', 'Stok Visual', vVisual], ['st', 'Stok', vStok], ['ms', 'Master APD', vMaster], ['kr', 'Karyawan', vKaryawan], ['us', 'Pengguna', vUser], ['ak', 'Akun', vAkun]];
+const MENU = [['dash', 'Dashboard', vDash], ['pj', 'Pengajuan', vAjuan], ['tr', 'Serah Terima', vTerima], ['pm', 'Peminjaman', vPinjam], ['st', 'Stok', vStok], ['ms', 'Master APD', vMaster], ['kr', 'Karyawan', vKaryawan], ['us', 'Pengguna', vUser], ['ak', 'Akun', vAkun]];
 function start() {
   $('login').hidden = true; $('app').hidden = false; $('out').hidden = false; $('who').textContent = USER.Nama + ' · ' + USER.Peran;
   $('nav').innerHTML = MENU.map(m => `<button id="m-${m[0]}" onclick="go('${m[0]}')">${m[1]}</button>`).join(''); go('dash');
 }
 function go(k) { CUR = k; MENU.forEach(m => $('m-' + m[0]).classList.toggle('on', m[0] === k)); $('main').innerHTML = '<p class="mut">Memuat…</p>'; aksi(MENU.find(m => m[0] === k)[2]); }
 
-/* ---------- Dashboard ---------- */
+/* ---------- Dashboard (ringkasan + stok visual) ---------- */
 async function vDash() {
-  const d = await call('dash');
+  const d = await call('dash'); await loadVisual();
   $('main').innerHTML = `<div class="cards">
   <div class="stat${d.menunggu ? ' w' : ''}"><b>${d.menunggu}</b>Pengajuan menunggu</div>
   <div class="stat${d.tanpaNik ? ' w' : ''}"><b>${d.tanpaNik}</b>Menunggu, tanpa NIK</div>
   <div class="stat"><b>${d.dipinjam}</b>Item sedang dipinjam</div>
   <div class="stat${d.terlambat ? ' w' : ''}"><b>${d.terlambat}</b>Pinjaman terlambat</div></div>
-  <div class="box"><h2>Stok di bawah batas minimum</h2>${d.menipis.length ? `<div class="tw"><table><tr><th>APD</th><th>Tersedia</th><th>Minimum</th></tr>${d.menipis.map(x => `<tr class="low"><td>${esc(x.apd)}</td><td>${esc(x.tersedia)}</td><td>${esc(x.min)}</td></tr>`).join('')}</table></div>` : '<p class="mut">Semua stok di atas batas minimum.</p>'}</div>`;
+  <div class="box"><h2>Stok APD</h2><div class="bar"><input id="vq" placeholder="Cari APD…" oninput="tabelVisual()"><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500"><input type="checkbox" id="vl" style="width:auto" onchange="tabelVisual()"> Hanya yang menipis</label></div><div class="vg" id="vg"></div></div>`;
+  tabelVisual();
 }
 
 /* ---------- Pengajuan ---------- */
 async function vAjuan(st) {
   st = typeof st === 'string' ? st : 'Menunggu';
   const rs = await call('daftarPengajuan', { status: st === 'Semua' ? '' : st }), gs = group(rs);
-  $('main').innerHTML = `<div class="bar"><select id="fs" onchange="vAjuan(this.value)">${['Menunggu', 'Disetujui', 'Ditolak', 'Semua'].map(x => `<option${x === st ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="gh" onclick="expAjuan()">Ekspor CSV</button><span class="mut">${gs.length} pengajuan</span></div>` +
+  $('main').innerHTML = `<div class="bar"><select id="fs" onchange="vAjuan(this.value)">${['Menunggu', 'Disetujui', 'Ditolak', 'Semua'].map(x => `<option${x === st ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="gh" onclick="expAjuan()">Ekspor CSV</button><button class="gh" onclick="fm('')">Formulir kosong</button><span class="mut">${gs.length} pengajuan</span></div>` +
     (gs.length ? gs.map(g => { const a = g[0], tn = a.Jenis_ID === 'Tanpa NIK', mn = a.Status === 'Menunggu';
       return `<div class="card" id="c_${esc(a.No)}"><div class="ch"><h3>${esc(a.No)} · ${esc(a.Nama)}</h3><span>${tn ? '<span class="tag o">Tanpa NIK</span> ' : ''}<span class="tag ${a.Status === 'Disetujui' ? 'g' : a.Status === 'Ditolak' ? 'r' : 'o'}">${esc(a.Status)}</span></span></div>
       <div class="mut">${esc(a.Tanggal)} · ${esc(a.Perusahaan)} / ${esc(a.Departemen)} · ${tn ? 'Atasan: ' + esc(a.Atasan) : 'NIK/ID ' + esc(a.NIK)}<br>Alasan: ${esc(a.Alasan || '-')}${a.Catatan_HSE ? '<br>Catatan HSE: ' + esc(a.Catatan_HSE) : ''}${a.Diproses_Oleh ? '<br>Diproses: ' + esc(a.Diproses_Oleh) + ' (' + esc(a.Tgl_Proses) + ')' : ''}</div>
       ${g.map(r => `<div class="it"><span>${esc(r.APD)}</span><span class="mut">Diminta ${esc(r.Jumlah)}</span>${mn ? `<input type="number" min="0" class="sj" data-id="${esc(r.ID)}" value="${esc(r.Jumlah)}" aria-label="Jumlah disetujui">` : `<span>${r.Status === 'Disetujui' ? 'Disetujui ' + esc(r.Jml_Setuju) + (r.Status_Terima === 'Sudah' ? ' · diterima' : ' · belum diterima') : '-'}</span>`}</div>`).join('')}
       ${mn ? `<label>Catatan HSE</label><input class="ct" placeholder="Opsional">` : ''}
-      <div class="acts"><a class="gh btn" href="formulir.html?no=${encodeURIComponent(a.No)}" target="_blank" rel="noopener">Cetak formulir</a>${mn ? `<button class="pri" onclick="proses('${esc(a.No)}','Disetujui')"${dis()}>Setujui</button><button class="dan" onclick="proses('${esc(a.No)}','Ditolak')"${dis()}>Tolak</button>` : ''}${tn ? `<button class="sec" onclick="daftarkan('${esc(a.No)}')"${dis()}>Daftarkan ke Master</button>` : ''}</div></div>`; }).join('') : '<div class="box mut">Tidak ada data.</div>');
+      <div class="acts"><button class="gh" onclick="fm('${esc(a.No)}')">Cetak formulir</button>${mn ? `<button class="pri" onclick="proses('${esc(a.No)}','Disetujui')"${dis()}>Setujui</button><button class="dan" onclick="proses('${esc(a.No)}','Ditolak')"${dis()}>Tolak</button>` : ''}${tn ? `<button class="sec" onclick="daftarkan('${esc(a.No)}')"${dis()}>Daftarkan ke Master</button>` : ''}</div></div>`; }).join('') : '<div class="box mut">Tidak ada data.</div>');
   window._aj = rs;
 }
 function expAjuan() { csv(window._aj || [], ['No', 'Tanggal', 'NIK', 'Nama', 'Perusahaan', 'Departemen', 'APD', 'Jumlah', 'Jml_Setuju', 'Alasan', 'Status', 'Catatan_HSE', 'Diproses_Oleh', 'Status_Terima', 'Jenis_ID', 'Atasan'], 'pengajuan'); }
@@ -163,7 +188,7 @@ async function vPinjam(st) {
   const rs = await call('daftarPinjam', { status: st === 'Semua' ? '' : st }), gs = group(rs); window._pm = rs;
   $('main').innerHTML = `<div class="bar"><select id="fp" onchange="vPinjam(this.value)">${['Dipinjam', 'Kembali', 'Semua'].map(x => `<option${x === st ? ' selected' : ''}>${x}</option>`).join('')}</select><button class="gh" onclick="csv(window._pm,['No','Tanggal','Tipe','Peminjam','NIK_Instansi','Pendamping','Tujuan','APD','Jumlah','Tgl_Pinjam','Tgl_Rencana_Kembali','Status','Tgl_Kembali','Jml_Rusak','Jml_Hilang','Catatan','Dicek_Oleh','Atasan'],'peminjaman')">Ekspor CSV</button><span class="mut">${gs.length} transaksi</span></div>` +
     (gs.length ? gs.map(g => { const a = g[0], out = a.Status === 'Dipinjam', late = out && a.Tgl_Rencana_Kembali < hariIni();
-      return `<div class="card" id="p_${esc(a.No)}"><div class="ch"><h3>${esc(a.No)} · ${esc(a.Peminjam)}</h3><span><a class="gh btn" href="formulir.html?no=${encodeURIComponent(a.No)}" target="_blank" rel="noopener">Cetak formulir</a> <span class="tag">${esc(a.Tipe)}</span> ${late ? '<span class="tag r">Terlambat</span> ' : ''}<span class="tag ${out ? 'o' : 'g'}">${esc(a.Status)}</span></span></div>
+      return `<div class="card" id="p_${esc(a.No)}"><div class="ch"><h3>${esc(a.No)} · ${esc(a.Peminjam)}</h3><span><button class="gh" onclick="fm('${esc(a.No)}')">Cetak formulir</button> <span class="tag">${esc(a.Tipe)}</span> ${late ? '<span class="tag r">Terlambat</span> ' : ''}<span class="tag ${out ? 'o' : 'g'}">${esc(a.Status)}</span></span></div>
       <div class="mut">${esc(a.NIK_Instansi)}${a.Pendamping ? ' · Pendamping: ' + esc(a.Pendamping) : ''}${a.Atasan ? ' · Atasan: ' + esc(a.Atasan) : ''}${a.Tujuan ? '<br>Keperluan: ' + esc(a.Tujuan) : ''}<br>Pinjam ${esc(a.Tgl_Pinjam)} · rencana kembali ${esc(a.Tgl_Rencana_Kembali)} · TTD: ${link(a.TTD_URL, 'Lihat')}${!out ? '<br>Kembali ' + esc(a.Tgl_Kembali) + ' · dicek ' + esc(a.Dicek_Oleh) + (a.Catatan ? ' · ' + esc(a.Catatan) : '') + ' · BA: ' + link(a.BA_URL, 'PDF') : ''}</div>
       ${g.map(r => out ? `<div class="it k"><span>${esc(r.APD)}</span><span class="mut">Pinjam ${esc(r.Jumlah)}</span><input type="number" min="0" class="rz" data-id="${esc(r.ID)}" value="0" aria-label="Rusak"><input type="number" min="0" class="hl" data-id="${esc(r.ID)}" value="0" aria-label="Hilang"></div>` : `<div class="it"><span>${esc(r.APD)}</span><span class="mut">Pinjam ${esc(r.Jumlah)}</span><span>Rusak ${esc(r.Jml_Rusak || 0)} · Hilang ${esc(r.Jml_Hilang || 0)}</span></div>`).join('')}
       ${out ? `<div class="mut" style="margin-top:6px">Kolom kanan: jumlah rusak, lalu jumlah hilang. Sisanya dicatat kembali dalam kondisi baik.</div><label>Catatan pengecekan</label><input class="ct" placeholder="Opsional"><div class="acts"><button class="pri" onclick="kembali('${esc(a.No)}')"${dis()}>Catat pengembalian</button></div>` : ''}</div>`; }).join('') : '<div class="box mut">Tidak ada data.</div>');
@@ -222,7 +247,7 @@ async function vKaryawan() {
     <div><label for="kn">NIK/ID</label><input id="kn"></div><div><label for="km">Nama</label><input id="km"></div>
     <div><label for="kp">Perusahaan</label><input id="kp"></div><div><label for="kd">Departemen</label><input id="kd"></div><div><label for="kj">Jabatan</label><input id="kj"></div></div>
     <div class="acts"><button class="pri" onclick="simpanKr()"${dis()}>Simpan karyawan</button><button class="gh" onclick="isiKr(-1)">Kosongkan isian</button></div></div>
-  <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin kolom dari Excel dengan urutan NIK, Nama, Perusahaan, Departemen, Jabatan (baris judul boleh ikut), lalu tempel di bawah. NIK yang sudah ada akan diperbarui.</p>
+  <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin dari Excel beserta baris judul (NIK, Nama, Perusahaan, Departemen, Jabatan). Urutan kolom mengikuti judulnya, jadi Jabatan dan Departemen tidak akan tertukar. Tanpa baris judul, urutannya harus NIK, Nama, Perusahaan, Departemen, Jabatan. NIK yang sudah ada akan diperbarui.</p>
     <textarea id="ki" rows="5" placeholder="Tempel data di sini"></textarea><div class="acts"><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div></div>
   <div class="box"><h2>Daftar karyawan</h2><div class="bar"><input id="kq" placeholder="Cari nama, NIK, perusahaan…" oninput="tabelKr()"><span class="mut" id="kc"></span></div><div class="tw" id="kt"></div></div>`;
   tabelKr();
@@ -240,8 +265,16 @@ function simpanKr() {
 }
 function hapusKr(i) { const r = window._kr[i]; if (!confirm('Hapus ' + r.Nama + ' (' + r.NIK + ') dari master?')) return; aksi(async () => { await call('hapusKaryawan', { NIK: r.NIK }); toast('Karyawan dihapus'); vKaryawan(); }); }
 function impKr() {
-  const rows = $('ki').value.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(c => c.length > 1 || c[0]).map(c => ({ NIK: c[0], Nama: c[1], Perusahaan: c[2], Departemen: c[3], Jabatan: c[4] }));
-  if (rows.length && /^nik/i.test(rows[0].NIK || '')) rows.shift();
+  const L = $('ki').value.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(c => c.length > 1 || c[0]);
+  let idx = { NIK: 0, Nama: 1, Perusahaan: 2, Departemen: 3, Jabatan: 4 };
+  const pet = [['NIK', /^(nik|id\b|no\.? ?karyawan|employee)/i], ['Nama', /^nama/i], ['Perusahaan', /^(perusahaan|company|kontraktor)/i], ['Departemen', /^(departemen|dept|bagian|section)/i], ['Jabatan', /^(jabatan|posisi|position|title)/i]];
+  if (L.length && L[0].some(c => pet.some(p => p[1].test(c)))) {
+    const h = L.shift(), m = {}; pet.forEach(p => { const i = h.findIndex(c => p[1].test(c)); if (i >= 0) m[p[0]] = i; });
+    if (m.NIK === undefined || m.Nama === undefined) return toast('Judul kolom harus memuat NIK dan Nama', true);
+    idx = m;
+  }
+  const g = (c, k) => idx[k] !== undefined ? c[idx[k]] : '';
+  const rows = L.map(c => ({ NIK: g(c, 'NIK'), Nama: g(c, 'Nama'), Perusahaan: g(c, 'Perusahaan'), Departemen: g(c, 'Departemen'), Jabatan: g(c, 'Jabatan') }));
   if (!rows.length) return toast('Tempel data terlebih dahulu', true);
   if (!confirm('Impor ' + rows.length + ' baris?')) return;
   aksi(async () => { const r = await call('impKaryawan', { rows }); toast(r.baru + ' karyawan baru, ' + r.ubah + ' diperbarui'); vKaryawan(); });
@@ -275,11 +308,10 @@ function gantiPwd() { aksi(async () => { await call('gantiPwd', { lama: $('pl').
 /* ---------- Stok Visual (seperti sheet Stock register) ---------- */
 const IMG = [[/scba/i, 'scba'], [/harness/i, 'harness'], [/lanyard/i, 'lanyard'], [/helm/i, 'helm'], [/boot/i, 'boots'], [/sepatu|shoe/i, 'sepatu'], [/rompi|vest/i, 'rompi'], [/pelampung|life/i, 'pelampung'], [/wearpack|cover ?all/i, 'wearpack'], [/seragam/i, 'seragam'], [/apron.*lengan/i, 'apron-lengan'], [/apron/i, 'apron-badan'], [/kedok/i, 'kedok-las'], [/tangan.*las/i, 'sarung-las'], [/tangan.*listrik/i, 'sarung-listrik'], [/tangan.*kimia/i, 'sarung-kimia'], [/tangan.*impact/i, 'sarung-impact'], [/tangan.*(kevlar|serbaguna|grip)/i, 'sarung-serbaguna'], [/tangan.*kombinasi/i, 'sarung-kombinasi'], [/tangan|glove/i, 'sarung-cotton'], [/face ?shield/i, 'face-shield'], [/ear ?muff/i, 'ear-muff'], [/ear ?plug|sumbat/i, 'ear-plug'], [/goggle/i, 'goggles'], [/kacamata|glass/i, 'kacamata'], [/n95/i, 'masker-n95'], [/respirator/i, 'respirator'], [/masker|mask/i, 'masker']];
 function imgFor(n) { const m = IMG.find(x => x[0].test(n || '')); return m ? 'img/' + m[1] + '.png' : ''; }
-async function vVisual() {
+async function loadVisual() {
   const [st, ms] = await Promise.all([call('daftarStok'), call('daftarMaster')]), by = {}; st.forEach(r => by[r.ID] = r);
   const G = {}; ms.forEach(m => { const k = m.Nama_APD; (G[k] = G[k] || { nama: k, kat: m.Kategori, v: [] }).v.push(Object.assign({}, m, by[m.ID] || {})); });
   window._vg = Object.values(G);
-  $('main').innerHTML = `<div class="bar"><input id="vq" placeholder="Cari APD…" oninput="tabelVisual()"><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500"><input type="checkbox" id="vl" style="width:auto" onchange="tabelVisual()"> Hanya yang menipis</label></div><div class="vg" id="vg"></div>`; tabelVisual();
 }
 function tabelVisual() {
   const q = $('vq').value.toLowerCase(), lo = $('vl').checked, S = (vs, k) => vs.reduce((a, v) => a + Number(v[k] || 0), 0);
@@ -288,11 +320,47 @@ function tabelVisual() {
     const low = vs.some(v => Number(v.Tersedia) < Number(v.Stok_Min));
     if ((q && !(g.nama + ' ' + (g.kat || '')).toLowerCase().includes(q)) || (lo && !low)) return '';
     const im = imgFor(g.nama) || imgFor(g.kat);
-    return `<div class="vc"><div class="vi">${im ? `<img src="${im}" alt="${esc(g.nama)}" loading="lazy">` : '<span>🦺</span>'}</div><h3>${esc(g.nama)}</h3><div class="tot${low ? ' lw' : ''}">${S(vs, 'Tersedia')}<small> tersedia</small></div>
+    return `<div class="vc"><div class="vi">${im ? `<img src="${im}" alt="${esc(g.nama)}" loading="lazy" onerror="this.outerHTML='<span>🦺</span>'">` : '<span>🦺</span>'}</div><h3>${esc(g.nama)}</h3><div class="tot${low ? ' lw' : ''}">${S(vs, 'Tersedia')}<small> tersedia</small></div>
     <div>${vs.map(v => { const l = [v.Ukuran, v.Warna, v.Merk].filter(Boolean).join(' · ') || 'Standar'; return `<span class="chip${Number(v.Tersedia) < Number(v.Stok_Min) ? ' low' : ''}">${esc(l)}: <b>${esc(v.Tersedia)}</b></span>`; }).join('')}</div>
     <div class="mut" style="margin-top:6px">Dipinjam ${S(vs, 'Dipinjam') + S(vs, 'Dipinjam_Visitor')} · Tersimpan visitor ${S(vs, 'Tersimpan_Visitor')} · Rusak/hilang ${S(vs, 'Rusak_Hilang')}</div></div>`;
   }).join('') || '<p class="mut">Tidak ada data.</p>';
 }
+
+/* ---------- Formulir resmi (hanya di admin) ---------- */
+const DOTS = '………………………………………………………………………………';
+function hari(t) { if (!t) return ''; const d = new Date(String(t).slice(0, 10) + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); }
+function formF(tipe, h, items) {
+  const P = tipe === 'permintaan', has = !!h; h = h || {}; items = items || [];
+  const baru = /baru/i.test(h.alasan || ''), rusak = /rusak|hilang/i.test(h.alasan || '');
+  const std = P ? ['Helm Safety', 'Sepatu Safety'] : ['Helm Safety', 'Sepatu Safety', 'Rompi'];
+  const slot = i => { const it = items[i]; if (it) return { n: (i + 1) + '. ' + it.apd, j: it.jumlah }; return { n: (i + 1) + '.' + (!items.length && std[i] ? ' ' + std[i] : ''), j: '' }; };
+  const v = x => ': ' + (x ? esc(x) : DOTS);
+  const idrow = [['Nama', h.nama], ['Jabatan', h.jabatan], ['No Karyawan / <i>Employee Number</i>', h.nik || (h.tipe === 'Visitor' ? h.instansi : '')], ['Dept. / Bagian', h.departemen], ['Lokasi', has ? 'Site Lahat' : ''], ['Hari dan Tanggal', hari(h.tanggal)]];
+  let rows = ''; for (let r = 0; r < 6; r++) { const a = slot(r), b = slot(r + 6); rows += `<tr><td>${esc(a.n)}</td><td class="j">${esc(a.j)}</td><td>${esc(b.n)}</td><td class="j">${esc(b.j)}</td></tr>`; }
+  const cat = P ? (has && h.atasan ? 'Atasan/pengawas: ' + esc(h.atasan) : '') : [h.tipe === 'Visitor' ? 'Visitor' + (h.instansi ? ' - ' + esc(h.instansi) : '') + (h.pendamping ? ', pendamping: ' + esc(h.pendamping) : '') : '', h.tujuan ? 'Keperluan: ' + esc(h.tujuan) : '', h.kembali ? 'Rencana kembali: ' + esc(h.kembali) : ''].filter(Boolean).join('<br>');
+  const dt = j => `<table class="dt"><tr><th colspan="3">${j}</th></tr><tr><th>Tanggal</th><th>Oleh</th><th>Tanda tangan</th></tr><tr><td></td><td></td><td></td></tr></table>`;
+  const nm = '(…………………………………)';
+  return `<section class="form"><div class="logo"><img src="img/logo.png" alt="Dizamatra Powerindo"></div>
+  <h1>FORMULIR ${P ? 'PERMINTAAN' : 'PEMINJAMAN'} ALAT PELINDUNG DIRI (APD)</h1>
+  ${P ? `<div class="chk"><span><span class="box">${baru ? '✓' : ''}</span>BARU</span><span><span class="box">${rusak ? '✓' : ''}</span>RUSAK</span></div>` : ''}
+  ${has && h.no ? `<div style="text-align:right;font-size:10px;margin-bottom:1mm">No: <b>${esc(h.no)}</b></div>` : ''}
+  <table class="id">${idrow.map(r => `<tr><td>${r[0]}</td><td>${v(r[1])}</td></tr>`).join('')}</table>
+  <table class="std"><tr><th colspan="4">STANDAR ALAT PELINDUNG DIRI</th></tr><tr><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th></tr>${rows}</table>
+  <table class="sig"><tr><td>Pemohon :<br>${h.ttd ? `<img src="${h.ttd}" alt="TTD pemohon" style="height:20mm;max-width:50mm;object-fit:contain;margin-top:2mm">` : ''}</td><td>Diperiksa Oleh :</td><td>Menyetujui oleh :</td></tr>
+  <tr><td>${has && h.nama ? '(' + esc(h.nama) + ')' : nm}<br>Karyawan</td><td>${nm}<br>Section Head / Foreman</td><td>${nm}<br>${P ? 'Manager HSE' : 'Safety Officer'}</td></tr></table>
+  <div class="cat">Catatan / <i>Note</i> :<br>${cat}</div>
+  ${P ? `<h4>Diterima</h4>${dt('&nbsp;')}<span style="font-size:11px">Safety Officer: (………………………………)</span>` : `${dt('Diterima')}${dt('Dikembalikan')}`}
+  </section>`;
+}
+async function fm(no) {
+  try {
+    const out = [];
+    if (no) { const r = await call('dataFormulir', { no }); out.push(formF(r.jenis, r.head, r.items)); } else out.push(formF('permintaan'), formF('peminjaman'));
+    $('pv').innerHTML = `<div class="tool"><span class="t">${no ? 'Formulir ' + esc(no) : 'Formulir kosong'}</span><button onclick="window.print()">Cetak / Simpan PDF</button><button class="x2" onclick="tutupFm()">Tutup</button></div>` + out.join('');
+    $('pv').hidden = false; $('pv').scrollTop = 0; document.body.classList.add('pv-on');
+  } catch (e) { toast(e.message, true); }
+}
+function tutupFm() { $('pv').hidden = true; $('pv').innerHTML = ''; document.body.classList.remove('pv-on'); }
 
 /* ---------- Mulai ---------- */
 if (TOKEN && USER) start(); else logout();

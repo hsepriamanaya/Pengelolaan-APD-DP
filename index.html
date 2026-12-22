@@ -97,6 +97,7 @@ function idBlock(p) {
     <div class="hint" id="${p}info"></div></div>
   <div id="${p}b" hidden>
     <label for="${p}nm">Nama lengkap</label><input id="${p}nm">
+    <label for="${p}jb">Jabatan</label><input id="${p}jb">
     <div class="g2"><div><label for="${p}pt">Perusahaan/kontraktor</label><input id="${p}pt" list="dlp"></div>
     <div><label for="${p}dp">Departemen/area kerja</label><input id="${p}dp" list="dld"></div></div>
     <label for="${p}at">Nama atasan/pengawas</label><input id="${p}at">
@@ -110,7 +111,7 @@ async function cekNik(p) {
   catch (e) { h.textContent = '✖ ' + e.message + '. Jika tidak punya NIK, centang pilihan di atas.'; }
 }
 function getId(p) {
-  if ($(p + 'tn').checked) return { tanpaNik: true, nama: $(p + 'nm').value, perusahaan: $(p + 'pt').value, departemen: $(p + 'dp').value, atasan: $(p + 'at').value };
+  if ($(p + 'tn').checked) return { tanpaNik: true, nama: $(p + 'nm').value, perusahaan: $(p + 'pt').value, departemen: $(p + 'dp').value, jabatan: $(p + 'jb').value, atasan: $(p + 'at').value };
   return { nik: $(p + 'nik').value };
 }
 function rowHtml(mode) {
@@ -158,7 +159,7 @@ function bukti(msgId, r, judul) {
     T(st, 40, y, 'bold 17px Arial', '#c94f0a');
     T(d.jenis === 'permintaan' ? 'Simpan gambar ini. Nomor di atas dibutuhkan saat penerimaan APD setelah disetujui HSE.' : 'Tunjukkan bukti ini saat mengembalikan APD ke HSE.', 40, y + 30, '15px Arial', '#5d6872', 'left', W - 80);
     const url = c.toDataURL('image/png'), el = $(msgId); if (!el) return;
-    el.insertAdjacentHTML('beforeend', `<img src="${url}" alt="Bukti ${esc(r.no)}" style="width:100%;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fff"><div><a class="dl" download="${esc(r.no)}.png" href="${url}">Unduh gambar bukti</a><a class="dl" href="formulir.html?no=${encodeURIComponent(r.no)}" target="_blank" rel="noopener">Cetak formulir resmi</a></div>`);
+    el.insertAdjacentHTML('beforeend', `<img src="${url}" alt="Bukti ${esc(r.no)}" style="width:100%;margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fff"><div><a class="dl" download="${esc(r.no)}.png" href="${url}">Unduh gambar bukti</a></div>`);
     const a = document.createElement('a'); a.href = url; a.download = r.no + '.png'; document.body.appendChild(a); a.click(); a.remove();
   };
   lg.src = 'img/logo.png';
@@ -171,9 +172,10 @@ function renderAj() {
   <label for="aj_al">Alasan pengajuan</label>
   <select id="aj_al"><option>Karyawan/pekerja baru</option><option>Penggantian karena rusak</option><option>Penggantian karena hilang</option><option>Penggantian berkala</option><option>Lainnya</option></select>
   <label for="aj_kt">Keterangan tambahan (opsional)</label><textarea id="aj_kt" rows="2"></textarea>
-  <button class="pri" id="aj_go">Kirim pengajuan</button><div id="aj_m" class="msg"></div>`;
-  $('aj_go').onclick = () => kirim($('aj_go'), 'ajukan', Object.assign(getId('aj_'), { items: getItems('aj_'), alasan: $('aj_al').value + ($('aj_kt').value ? ' - ' + $('aj_kt').value : '') }), 'aj_m',
-    r => { renderAj(); bukti('aj_m', r, 'BUKTI PENGAJUAN APD'); msg('aj_m', `Pengajuan terkirim. Nomor Anda:<div class="no">${esc(r.no)}</div>Simpan nomor ini. Setelah disetujui HSE, gunakan di tab Penerimaan.`, true); });
+  ${sigBlock('aj_')}<button class="pri" id="aj_go">Kirim pengajuan</button><div id="aj_m" class="msg"></div>`;
+  initSig('aj_sig');
+  $('aj_go').onclick = () => { const s = getSig('aj_sig'); if (!s) return msg('aj_m', 'Tanda tangan wajib diisi.', false); kirim($('aj_go'), 'ajukan', Object.assign(getId('aj_'), { ttd: s, items: getItems('aj_'), alasan: $('aj_al').value + ($('aj_kt').value ? ' - ' + $('aj_kt').value : '') }), 'aj_m',
+    r => { renderAj(); bukti('aj_m', r, 'BUKTI PENGAJUAN APD'); msg('aj_m', `Pengajuan terkirim. Nomor Anda:<div class="no">${esc(r.no)}</div>Simpan nomor ini. Setelah disetujui HSE, gunakan di tab Penerimaan.`, true); }); };
 }
 
 /* ---------- Tab: Penerimaan ---------- */
