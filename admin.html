@@ -67,6 +67,7 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vert
 tbody tr:hover td,table tr:hover td{background:#fafbfd}
 tr:last-child td{border-bottom:0}
 td.wr{white-space:normal}
+th select{min-height:36px;padding:4px 8px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:500;min-width:130px}
 tr.low td{background:var(--warn)}
 .tag{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#eef2f7;color:#41506a}
 .tag.o{background:var(--warn);color:#8a5a00}.tag.g{background:var(--okbg);color:var(--ok)}.tag.r{background:var(--errbg);color:var(--err)}
@@ -309,13 +310,15 @@ function simpanV(id) {
 
 /* ---------- Karyawan ---------- */
 async function vKaryawan() {
-  window._kr = await call('daftarKaryawan');
+  window._kr = await call('daftarKaryawan'); window._imp = null;
   $('main').innerHTML = `<div class="box"><h2>Tambah atau ubah karyawan</h2><div class="g3">
     <div><label for="kn">NIK/ID</label><input id="kn"></div><div><label for="km">Nama</label><input id="km"></div>
     <div><label for="kp">Perusahaan</label><input id="kp"></div><div><label for="kd">Departemen</label><input id="kd"></div><div><label for="kj">Jabatan</label><input id="kj"></div></div>
     <div class="acts"><button class="pri" onclick="simpanKr()"${dis()}>Simpan karyawan</button><button class="gh" onclick="isiKr(-1)">Kosongkan isian</button></div></div>
-  <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin dari Excel beserta baris judul (NIK, Nama, Perusahaan, Departemen, Jabatan). Urutan kolom mengikuti judulnya, jadi Jabatan dan Departemen tidak akan tertukar. Tanpa baris judul, urutannya harus NIK, Nama, Perusahaan, Departemen, Jabatan. NIK yang sudah ada akan diperbarui.</p>
-    <textarea id="ki" rows="5" placeholder="Tempel data di sini"></textarea><div class="acts"><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div></div>
+  <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin data dari Excel lalu tempel di bawah, dengan atau tanpa baris judul. Klik <b>Periksa dulu</b> untuk melihat mana yang baru, diperbarui, atau belum lengkap, dan untuk mencocokkan kolomnya. Kolom yang kosong di data Excel tidak menghapus data lama.</p>
+    <textarea id="ki" rows="5" placeholder="Tempel data di sini" oninput="window._imp=null;$('kp').innerHTML=''"></textarea>
+    <div class="g3" style="margin-top:10px"><div><label for="kdef">Perusahaan untuk semua baris (opsional)</label><input id="kdef" placeholder="Isi jika Excel tidak punya kolom Perusahaan" oninput="window._imp=null;$('kp').innerHTML=''"></div></div>
+    <div class="acts"><button class="gh" onclick="periksaKr()">Periksa dulu</button><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div><div id="kp"></div></div>
   <div class="box"><h2>Daftar karyawan</h2><div class="bar"><input id="kq" placeholder="Cari nama, NIK, perusahaan…" oninput="tabelKr()"><span class="mut" id="kc"></span></div><div class="tw" id="kt"></div></div>`;
   tabelKr();
 }
@@ -331,20 +334,63 @@ function simpanKr() {
   aksi(async () => { await call('simpanKaryawan', { NIK: $('kn').value, Nama: $('km').value, Perusahaan: $('kp').value, Departemen: $('kd').value, Jabatan: $('kj').value }); toast('Karyawan tersimpan'); vKaryawan(); });
 }
 function hapusKr(i) { const r = window._kr[i]; if (!confirm('Hapus ' + r.Nama + ' (' + r.NIK + ') dari master?')) return; aksi(async () => { await call('hapusKaryawan', { NIK: r.NIK }); toast('Karyawan dihapus'); vKaryawan(); }); }
-function impKr() {
-  const L = $('ki').value.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(c => c.length > 1 || c[0]);
-  let idx = { NIK: 0, Nama: 1, Perusahaan: 2, Departemen: 3, Jabatan: 4 };
-  const pet = [['NIK', /^(nik|id\b|no\.? ?karyawan|employee)/i], ['Nama', /^nama/i], ['Perusahaan', /^(perusahaan|company|kontraktor)/i], ['Departemen', /^(departemen|dept|bagian|section)/i], ['Jabatan', /^(jabatan|posisi|position|title)/i]];
-  if (L.length && L[0].some(c => pet.some(p => p[1].test(c)))) {
-    const h = L.shift(), m = {}; pet.forEach(p => { const i = h.findIndex(c => p[1].test(c)); if (i >= 0) m[p[0]] = i; });
-    if (m.NIK === undefined || m.Nama === undefined) return toast('Judul kolom harus memuat NIK dan Nama', true);
-    idx = m;
-  }
-  const g = (c, k) => idx[k] !== undefined ? c[idx[k]] : '';
-  const rows = L.map(c => ({ NIK: g(c, 'NIK'), Nama: g(c, 'Nama'), Perusahaan: g(c, 'Perusahaan'), Departemen: g(c, 'Departemen'), Jabatan: g(c, 'Jabatan') }));
-  if (!rows.length) return toast('Tempel data terlebih dahulu', true);
+const KF = [['NIK', 'NIK/ID'], ['Nama', 'Nama'], ['Perusahaan', 'Perusahaan'], ['Departemen', 'Departemen'], ['Jabatan', 'Jabatan']];
+const KH = { NIK: /^(nik|id|id pekerja|no\.? ?karyawan|nomor karyawan|employee (number|id)|no\.? ?induk)$/i, Nama: /^(nama|nama lengkap|name)$/i, Perusahaan: /^(perusahaan|company|kontraktor|pt)$/i, Departemen: /^(departemen|department|dept\.?|bagian|section)$/i, Jabatan: /^(jabatan|posisi|position|title)$/i };
+function bacaKr() {
+  const L = $('ki').value.split(/\r?\n/).map(l => l.split('\t').map(c => c.trim())).filter(c => c.some(x => x));
+  if (!L.length) return null;
+  let head = null; if (L[0].filter(c => Object.keys(KH).some(k => KH[k].test(c))).length >= 2) head = L.shift();
+  const n = Math.max(0, ...L.map(r => r.length), head ? head.length : 0);
+  let map = head ? head.map(c => Object.keys(KH).find(k => KH[k].test(c)) || '') : n >= 5 ? ['NIK', 'Nama', 'Perusahaan', 'Departemen', 'Jabatan'] : n === 4 ? ['NIK', 'Nama', 'Departemen', 'Jabatan'] : n === 3 ? ['NIK', 'Nama', 'Departemen'] : ['NIK', 'Nama'];
+  while (map.length < n) map.push('');
+  return { L, n, map, head: !!head };
+}
+function periksaKr(dariPilihan) {
+  const d = bacaKr(); if (!d) { window._imp = null; return toast('Tempel data terlebih dahulu', true); }
+  if (dariPilihan === true) { const p = [...document.querySelectorAll('.km')].map(e => e.value); if (p.length === d.n) d.map = p; }
+  const idx = {}; d.map.forEach((k, i) => { if (k && idx[k] === undefined) idx[k] = i; });
+  const pilih = d.map.map((k, i) => `<th style="text-transform:none"><select class="km" onchange="periksaKr(true)" aria-label="Kolom ${i + 1}"><option value="">Abaikan</option>${KF.map(f => `<option value="${f[0]}"${k === f[0] ? ' selected' : ''}>${f[1]}</option>`).join('')}</select></th>`).join('');
+  const contoh = d.L.slice(0, 3).map(c => `<tr>${d.map.map((_, i) => `<td>${esc(c[i] || '')}</td>`).join('')}</tr>`).join('');
+  const peta = `<p class="mut" style="margin:14px 0 6px">${d.head ? 'Baris judul terdeteksi.' : 'Tidak ada baris judul, urutan kolom ditebak dari jumlah kolom.'} Pastikan pilihan kolom di bawah sudah benar:</p><div class="tw"><table><tr>${pilih}</tr>${contoh}</table></div>`;
+  if (idx.NIK === undefined || idx.Nama === undefined) { window._imp = null; $('kp').innerHTML = peta + '<div class="msg-b" style="margin-top:12px;color:var(--err);font-weight:600">Tentukan kolom NIK/ID dan Nama terlebih dahulu.</div>'; return; }
+  const def = $('kdef').value.trim(), ex = {}; window._kr.forEach(r => ex[String(r.NIK).trim()] = r);
+  const seen = {}, out = [], sm = { baru: 0, ubah: 0, sama: 0, kurang: 0, dobel: 0, kosong: 0 };
+  d.L.forEach((c, i) => {
+    const g = k => idx[k] !== undefined ? (c[idx[k]] || '') : '', r = { NIK: g('NIK'), Nama: g('Nama'), Perusahaan: g('Perusahaan'), Departemen: g('Departemen'), Jabatan: g('Jabatan') };
+    let st, ket = '';
+    if (!r.NIK || !r.Nama) { st = 'kurang'; ket = (!r.NIK ? 'NIK' : 'Nama') + ' kosong, dilewati'; sm.kurang++; }
+    else if (seen[r.NIK]) { st = 'dobel'; ket = 'NIK sama dengan baris ' + seen[r.NIK] + ', dilewati'; sm.dobel++; }
+    else {
+      seen[r.NIK] = i + 1; const e = ex[r.NIK], ch = [];
+      if (e) {
+        ['Nama', 'Perusahaan', 'Departemen', 'Jabatan'].forEach(k => {
+          const v = r[k] || (k === 'Perusahaan' && !e[k] ? def : '');
+          if (!v) { r[k] = e[k] || ''; return; }
+          r[k] = v; if (String(e[k] || '') !== v) ch.push(k + ': ' + (e[k] ? e[k] : '(kosong)') + ' → ' + v);
+        });
+        if (ch.length) { st = 'ubah'; ket = ch.join('; '); sm.ubah++; } else { st = 'sama'; ket = 'Tidak ada perubahan'; sm.sama++; }
+      } else { r.Perusahaan = r.Perusahaan || def; st = 'baru'; sm.baru++; }
+      const ko = ['Perusahaan', 'Departemen', 'Jabatan'].filter(k => !r[k]);
+      if (ko.length) { sm.kosong++; ket += (ket ? '. ' : '') + 'Belum terisi: ' + ko.join(', '); }
+    }
+    out.push({ r, st, ket, no: i + 1 });
+  });
+  window._imp = out.filter(x => x.st === 'baru' || x.st === 'ubah').map(x => x.r);
+  const TG = { baru: ['g', 'Baru'], ubah: ['o', 'Diperbarui'], sama: ['', 'Sama'], kurang: ['r', 'Kurang'], dobel: ['r', 'Dobel'] };
+  $('kp').innerHTML = peta + `<div style="margin:16px 0 8px"><span class="tag g">Baru: ${sm.baru}</span> <span class="tag o">Diperbarui: ${sm.ubah}</span> <span class="tag">Tanpa perubahan: ${sm.sama}</span> <span class="tag r">Tidak lengkap: ${sm.kurang}</span> <span class="tag r">NIK dobel: ${sm.dobel}</span> <span class="tag o">Kolom belum terisi: ${sm.kosong} baris</span></div>
+  <div class="tw" style="max-height:420px;overflow:auto"><table><tr><th>No</th><th>Status</th><th>NIK/ID</th><th>Nama</th><th>Perusahaan</th><th>Departemen</th><th>Jabatan</th><th>Keterangan</th></tr>${out.slice(0, 300).map(x => `<tr${x.st === 'kurang' || x.st === 'dobel' ? ' class="low"' : ''}><td>${x.no}</td><td><span class="tag ${TG[x.st][0]}">${TG[x.st][1]}</span></td><td>${esc(x.r.NIK)}</td><td>${esc(x.r.Nama)}</td><td>${esc(x.r.Perusahaan)}</td><td>${esc(x.r.Departemen)}</td><td>${esc(x.r.Jabatan)}</td><td class="wr" style="min-width:240px">${esc(x.ket)}</td></tr>`).join('')}</table></div>${out.length > 300 ? '<p class="mut">Menampilkan 300 baris pertama dari ' + out.length + '. Semua baris tetap diproses.</p>' : ''}
+  <p class="mut" style="margin-top:10px">Impor akan menambahkan <b>${sm.baru}</b> karyawan baru dan memperbarui <b>${sm.ubah}</b> data. Baris tanpa perubahan, tidak lengkap, dan dobel dilewati.</p>
+  <div class="acts"><button class="pri" onclick="impKr()"${dis()}${window._imp.length ? '' : ' disabled'}>Impor ${window._imp.length} baris</button></div>`;
+}
+async function impKr() {
+  if (!window._imp) { periksaKr(); if (window._imp) toast('Periksa hasilnya dulu, lalu klik Impor lagi'); return; }
+  const rows = window._imp; if (!rows.length) return toast('Tidak ada data baru atau perubahan untuk diimpor', true);
   if (!confirm('Impor ' + rows.length + ' baris?')) return;
-  aksi(async () => { const r = await call('impKaryawan', { rows }); toast(r.baru + ' karyawan baru, ' + r.ubah + ' diperbarui'); vKaryawan(); });
+  aksi(async () => {
+    let b = 0, u = 0;
+    for (let i = 0; i < rows.length; i += 300) { const r = await call('impKaryawan', { rows: rows.slice(i, i + 300) }); b += r.baru; u += r.ubah; }
+    toast(b + ' karyawan baru, ' + u + ' diperbarui'); vKaryawan();
+  });
 }
 
 /* ---------- Pengguna HSE ---------- */
