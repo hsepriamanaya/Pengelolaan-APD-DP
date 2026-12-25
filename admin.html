@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12294d">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="APD HSE">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Manajemen APD - HSE | PT Dizamatra Powerindo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
@@ -30,6 +38,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 'IBM Plex San
 .usr{padding:14px 16px;border-top:1px solid rgba(255,255,255,.12);display:flex;align-items:center;gap:10px}
 .usr div{flex:1;min-width:0}.usr b{display:block;color:#fff;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usr span{font-size:12.5px;color:#9fb0c8}
 .usr button{background:rgba(255,255,255,.1);color:#fff;min-height:36px;padding:6px 12px;border:0}
+.ib{margin:0 16px 12px;background:rgba(255,255,255,.12);color:#fff;border:0}.ib:hover{background:rgba(255,255,255,.2)}
+.mdl{position:fixed;inset:0;background:rgba(10,20,40,.55);z-index:70;display:flex;align-items:center;justify-content:center;padding:20px}
+.mdc{background:#fff;border-radius:14px;max-width:420px;width:100%;padding:22px;box-shadow:var(--sh);max-height:90vh;overflow:auto}
+.mdc ol{padding-left:20px;margin:8px 0 14px}.mdc li{margin:4px 0}
 .cont{margin-left:250px;min-width:0}
 .top{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:14px 28px;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .top h1{font-size:20px;font-weight:600}
@@ -133,16 +145,21 @@ body.pv-on{overflow:hidden}
     <label for="lu">Username</label><input id="lu" autocomplete="username" autocapitalize="none">
     <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
     <div id="lm" class="mut" style="color:var(--err);min-height:22px;margin-top:8px"></div>
-    <button class="pri" style="width:100%;margin-top:6px;min-height:46px" id="lb" onclick="doLogin()">Masuk</button></div>
+    <button class="pri" style="width:100%;margin-top:6px;min-height:46px" id="lb" onclick="doLogin()">Masuk</button><button class="gh" id="inst2" hidden style="width:100%;margin-top:10px;min-height:46px" onclick="pasangApp()">Pasang aplikasi di HP</button></div>
 </div>
 <div id="app" hidden>
   <aside id="side"><div class="brand"><img src="img/logo.png" alt="Dizamatra Powerindo"><small>Manajemen APD · Departemen HSE</small></div>
     <nav id="nav"></nav>
+    <button class="ib" id="inst" hidden onclick="pasangApp()">Pasang aplikasi di HP</button>
     <div class="usr"><div><b id="who"></b><span id="whor"></span></div><button onclick="logout()">Keluar</button></div></aside>
   <div class="ov" onclick="navToggle()"></div>
   <div class="cont"><header class="top"><button class="mb" onclick="navToggle()" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ptitle"></h1></header>
     <main id="main"></main></div>
 </div>
+<div class="mdl" id="pi" hidden onclick="if(event.target===this)this.hidden=true"><div class="mdc"><h2>Pasang aplikasi di HP</h2>
+  <p class="mut" style="margin:0"><b>iPhone / iPad (Safari)</b></p><ol><li>Ketuk ikon <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol>
+  <p class="mut" style="margin:0"><b>Android (Chrome)</b></p><ol><li>Ketuk menu <b>⋮</b> di pojok kanan atas.</li><li>Pilih <b>Pasang aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li></ol>
+  <button class="pri" style="width:100%" onclick="$('pi').hidden=true">Mengerti</button></div></div>
 <div id="toast" class="toast" hidden></div>
 <div id="pv" hidden></div>
 
@@ -474,6 +491,21 @@ async function fm(no) {
   } catch (e) { toast(e.message, true); }
 }
 function tutupFm() { $('pv').hidden = true; $('pv').innerHTML = ''; document.body.classList.remove('pv-on'); }
+
+/* ---------- Aplikasi (PWA): pasang di HP ---------- */
+let DEF = null;
+const mandiri = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const mobil = /iphone|ipad|ipod|android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function tampilInst() { const on = !mandiri() && (!!DEF || mobil); ['inst', 'inst2'].forEach(i => { if ($(i)) $(i).hidden = !on; }); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); DEF = e; tampilInst(); });
+window.addEventListener('appinstalled', () => { DEF = null; tampilInst(); toast('Aplikasi berhasil dipasang'); });
+window.addEventListener('offline', () => toast('Tidak ada koneksi internet', true));
+window.addEventListener('online', () => toast('Koneksi tersambung kembali'));
+async function pasangApp() {
+  if (DEF) { DEF.prompt(); try { await DEF.userChoice; } catch (e) { } DEF = null; tampilInst(); } else $('pi').hidden = false;
+}
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { }));
+tampilInst();
 
 /* ---------- Mulai ---------- */
 if (TOKEN && USER) start(); else logout();
