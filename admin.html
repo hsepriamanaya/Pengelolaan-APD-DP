@@ -65,7 +65,7 @@ body.pv-on{overflow:hidden}
 #pv .logo{text-align:center}#pv .logo img{height:15mm}
 #pv h1{font:bold 15px Arial;text-align:center;margin:3mm 0 2mm;color:#000}
 #pv .chk{display:flex;justify-content:center;gap:12mm;margin-bottom:3mm;font-weight:bold;font-size:11px}
-#pv .box{display:inline-block;width:12mm;height:5mm;border:1px solid #000;vertical-align:middle;margin-right:3mm;text-align:center;line-height:5mm;font-size:13px}
+#pv .cbx{display:inline-block;width:12mm;height:5mm;border:1px solid #000;vertical-align:middle;margin-right:3mm;text-align:center;line-height:5mm;font-size:13px}
 #pv table{border-collapse:collapse;width:100%}
 #pv td,#pv th{border:1px solid #000;padding:2px 5px;font-size:11px;white-space:normal;vertical-align:middle;text-align:left;color:#000;background:transparent}
 #pv .id{border:1px solid #000}#pv .id td{border:0;padding:1.6mm 4px}#pv .id td:first-child{width:62mm}
@@ -342,7 +342,7 @@ function formF(tipe, h, items) {
   const nm = '(…………………………………)';
   return `<section class="form"><div class="logo"><img src="img/logo.png" alt="Dizamatra Powerindo"></div>
   <h1>FORMULIR ${P ? 'PERMINTAAN' : 'PEMINJAMAN'} ALAT PELINDUNG DIRI (APD)</h1>
-  ${P ? `<div class="chk"><span><span class="box">${baru ? '✓' : ''}</span>BARU</span><span><span class="box">${rusak ? '✓' : ''}</span>RUSAK</span></div>` : ''}
+  ${P ? `<div class="chk"><span><span class="cbx">${baru ? '✓' : ''}</span>BARU</span><span><span class="cbx">${rusak ? '✓' : ''}</span>RUSAK</span></div>` : ''}
   ${has && h.no ? `<div style="text-align:right;font-size:10px;margin-bottom:1mm">No: <b>${esc(h.no)}</b></div>` : ''}
   <table class="id">${idrow.map(r => `<tr><td>${r[0]}</td><td>${v(r[1])}</td></tr>`).join('')}</table>
   <table class="std"><tr><th colspan="4">STANDAR ALAT PELINDUNG DIRI</th></tr><tr><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th><th>Jenis-Jenis Alat Pelindung Diri</th><th class="j">Jumlah</th></tr>${rows}</table>
