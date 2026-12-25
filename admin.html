@@ -316,9 +316,9 @@ async function vKaryawan() {
     <div><label for="kp">Perusahaan</label><input id="kp"></div><div><label for="kd">Departemen</label><input id="kd"></div><div><label for="kj">Jabatan</label><input id="kj"></div></div>
     <div class="acts"><button class="pri" onclick="simpanKr()"${dis()}>Simpan karyawan</button><button class="gh" onclick="isiKr(-1)">Kosongkan isian</button></div></div>
   <div class="box"><h2>Impor dari Excel</h2><p class="mut">Salin data dari Excel lalu tempel di bawah, dengan atau tanpa baris judul. Klik <b>Periksa dulu</b> untuk melihat mana yang baru, diperbarui, atau belum lengkap, dan untuk mencocokkan kolomnya. Kolom yang kosong di data Excel tidak menghapus data lama.</p>
-    <textarea id="ki" rows="5" placeholder="Tempel data di sini" oninput="window._imp=null;$('kp').innerHTML=''"></textarea>
-    <div class="g3" style="margin-top:10px"><div><label for="kdef">Perusahaan untuk semua baris (opsional)</label><input id="kdef" placeholder="Isi jika Excel tidak punya kolom Perusahaan" oninput="window._imp=null;$('kp').innerHTML=''"></div></div>
-    <div class="acts"><button class="gh" onclick="periksaKr()">Periksa dulu</button><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div><div id="kp"></div></div>
+    <textarea id="ki" rows="5" placeholder="Tempel data di sini" oninput="window._imp=null;$('kpv').innerHTML=''"></textarea>
+    <div class="g3" style="margin-top:10px"><div><label for="kdef">Perusahaan untuk semua baris (opsional)</label><input id="kdef" placeholder="Isi jika Excel tidak punya kolom Perusahaan" oninput="window._imp=null;$('kpv').innerHTML=''"></div></div>
+    <div class="acts"><button class="gh" onclick="periksaKr()">Periksa dulu</button><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div><div id="kpv"></div></div>
   <div class="box"><h2>Daftar karyawan</h2><div class="bar"><input id="kq" placeholder="Cari nama, NIK, perusahaan…" oninput="tabelKr()"><span class="mut" id="kc"></span></div><div class="tw" id="kt"></div></div>`;
   tabelKr();
 }
@@ -352,7 +352,7 @@ function periksaKr(dariPilihan) {
   const pilih = d.map.map((k, i) => `<th style="text-transform:none"><select class="km" onchange="periksaKr(true)" aria-label="Kolom ${i + 1}"><option value="">Abaikan</option>${KF.map(f => `<option value="${f[0]}"${k === f[0] ? ' selected' : ''}>${f[1]}</option>`).join('')}</select></th>`).join('');
   const contoh = d.L.slice(0, 3).map(c => `<tr>${d.map.map((_, i) => `<td>${esc(c[i] || '')}</td>`).join('')}</tr>`).join('');
   const peta = `<p class="mut" style="margin:14px 0 6px">${d.head ? 'Baris judul terdeteksi.' : 'Tidak ada baris judul, urutan kolom ditebak dari jumlah kolom.'} Pastikan pilihan kolom di bawah sudah benar:</p><div class="tw"><table><tr>${pilih}</tr>${contoh}</table></div>`;
-  if (idx.NIK === undefined || idx.Nama === undefined) { window._imp = null; $('kp').innerHTML = peta + '<div class="msg-b" style="margin-top:12px;color:var(--err);font-weight:600">Tentukan kolom NIK/ID dan Nama terlebih dahulu.</div>'; return; }
+  if (idx.NIK === undefined || idx.Nama === undefined) { window._imp = null; $('kpv').innerHTML = peta + '<div class="msg-b" style="margin-top:12px;color:var(--err);font-weight:600">Tentukan kolom NIK/ID dan Nama terlebih dahulu.</div>'; return; }
   const def = $('kdef').value.trim(), ex = {}; window._kr.forEach(r => ex[String(r.NIK).trim()] = r);
   const seen = {}, out = [], sm = { baru: 0, ubah: 0, sama: 0, kurang: 0, dobel: 0, kosong: 0 };
   d.L.forEach((c, i) => {
@@ -377,7 +377,7 @@ function periksaKr(dariPilihan) {
   });
   window._imp = out.filter(x => x.st === 'baru' || x.st === 'ubah').map(x => x.r);
   const TG = { baru: ['g', 'Baru'], ubah: ['o', 'Diperbarui'], sama: ['', 'Sama'], kurang: ['r', 'Kurang'], dobel: ['r', 'Dobel'] };
-  $('kp').innerHTML = peta + `<div style="margin:16px 0 8px"><span class="tag g">Baru: ${sm.baru}</span> <span class="tag o">Diperbarui: ${sm.ubah}</span> <span class="tag">Tanpa perubahan: ${sm.sama}</span> <span class="tag r">Tidak lengkap: ${sm.kurang}</span> <span class="tag r">NIK dobel: ${sm.dobel}</span> <span class="tag o">Kolom belum terisi: ${sm.kosong} baris</span></div>
+  $('kpv').innerHTML = peta + `<div style="margin:16px 0 8px"><span class="tag g">Baru: ${sm.baru}</span> <span class="tag o">Diperbarui: ${sm.ubah}</span> <span class="tag">Tanpa perubahan: ${sm.sama}</span> <span class="tag r">Tidak lengkap: ${sm.kurang}</span> <span class="tag r">NIK dobel: ${sm.dobel}</span> <span class="tag o">Kolom belum terisi: ${sm.kosong} baris</span></div>
   <div class="tw" style="max-height:420px;overflow:auto"><table><tr><th>No</th><th>Status</th><th>NIK/ID</th><th>Nama</th><th>Perusahaan</th><th>Departemen</th><th>Jabatan</th><th>Keterangan</th></tr>${out.slice(0, 300).map(x => `<tr${x.st === 'kurang' || x.st === 'dobel' ? ' class="low"' : ''}><td>${x.no}</td><td><span class="tag ${TG[x.st][0]}">${TG[x.st][1]}</span></td><td>${esc(x.r.NIK)}</td><td>${esc(x.r.Nama)}</td><td>${esc(x.r.Perusahaan)}</td><td>${esc(x.r.Departemen)}</td><td>${esc(x.r.Jabatan)}</td><td class="wr" style="min-width:240px">${esc(x.ket)}</td></tr>`).join('')}</table></div>${out.length > 300 ? '<p class="mut">Menampilkan 300 baris pertama dari ' + out.length + '. Semua baris tetap diproses.</p>' : ''}
   <p class="mut" style="margin-top:10px">Impor akan menambahkan <b>${sm.baru}</b> karyawan baru dan memperbarui <b>${sm.ubah}</b> data. Baris tanpa perubahan, tidak lengkap, dan dobel dilewati.</p>
   <div class="acts"><button class="pri" onclick="impKr()"${dis()}${window._imp.length ? '' : ' disabled'}>Impor ${window._imp.length} baris</button></div>`;
