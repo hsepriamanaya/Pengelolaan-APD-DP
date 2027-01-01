@@ -79,6 +79,8 @@ th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vert
 tbody tr:hover td,table tr:hover td{background:#fafbfd}
 tr:last-child td{border-bottom:0}
 td.wr{white-space:normal}
+code{background:#eef2f7;padding:1px 6px;border-radius:5px;font-size:13px}
+.notif{margin-bottom:14px;padding:12px 16px;border-radius:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);background:#fff;font-size:14.5px}.notif.w{background:var(--warn);border-color:#e9c883}.notif.ok{background:var(--okbg);border-color:#bfe3cf;color:#0d5c37}
 th select{min-height:36px;padding:4px 8px;font-size:13px;text-transform:none;letter-spacing:0;font-weight:500;min-width:130px}
 tr.low td{background:var(--warn)}
 .tag{display:inline-flex;align-items:center;padding:2px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:#eef2f7;color:#41506a}
@@ -224,13 +226,13 @@ function go(k) {
 /* ---------- Dashboard (ringkasan + stok visual) ---------- */
 async function vDash() {
   const d = await call('dash'); await loadVisual();
-  $('main').innerHTML = `<div class="cards">
+  $('main').innerHTML = `<div id="sb"></div><div class="cards">
   <div class="stat${d.menunggu ? ' w' : ''}"><b>${d.menunggu}</b>Pengajuan menunggu</div>
   <div class="stat${d.tanpaNik ? ' w' : ''}"><b>${d.tanpaNik}</b>Menunggu, tanpa NIK</div>
   <div class="stat"><b>${d.dipinjam}</b>Item sedang dipinjam</div>
   <div class="stat${d.terlambat ? ' w' : ''}"><b>${d.terlambat}</b>Pinjaman terlambat</div></div>
   <div class="box"><h2>Stok APD</h2><div class="bar"><input id="vq" placeholder="Cari APD…" oninput="tabelVisual()"><label style="display:flex;align-items:center;gap:6px;margin:0;font-weight:500"><input type="checkbox" id="vl" style="width:auto" onchange="tabelVisual()"> Hanya yang menipis</label></div><div class="vg" id="vg"></div></div>`;
-  tabelVisual();
+  tabelVisual(); cekSumberDash();
 }
 
 /* ---------- Pengajuan ---------- */
@@ -328,7 +330,12 @@ function simpanV(id) {
 /* ---------- Karyawan ---------- */
 async function vKaryawan() {
   window._kr = await call('daftarKaryawan'); window._imp = null;
-  $('main').innerHTML = `<div class="box"><h2>Tambah atau ubah karyawan</h2><div class="g3">
+  $('main').innerHTML = `<div class="box"><h2>Sumber data karyawan (spreadsheet lain)</h2>
+    <p class="mut" id="sinfo">Memuat…</p>
+    <div class="g3"><div style="grid-column:span 2"><label for="ssl">Link atau ID spreadsheet sumber</label><input id="ssl" placeholder="https://docs.google.com/spreadsheets/d/…"></div>
+    <div><label for="sst">Nama tab (kosong = tab pertama)</label><input id="sst"></div><div><label for="ssb">Baris pertama data</label><input id="ssb" type="number" min="2" value="2"></div></div>
+    <div class="acts"><button class="gh" onclick="sumberSimpan()"${dis()}>Simpan dan uji koneksi</button><button class="gh" onclick="sumberPeriksa()">Periksa perubahan</button><button class="sec" onclick="sumberSinkron()"${dis()}>Sinkronkan sekarang</button></div><div id="sres"></div></div>
+  <div class="box"><h2>Tambah atau ubah karyawan</h2><div class="g3">
     <div><label for="kn">NIK/ID</label><input id="kn"></div><div><label for="km">Nama</label><input id="km"></div>
     <div><label for="kp">Perusahaan</label><input id="kp"></div><div><label for="kd">Departemen</label><input id="kd"></div><div><label for="kj">Jabatan</label><input id="kj"></div></div>
     <div class="acts"><button class="pri" onclick="simpanKr()"${dis()}>Simpan karyawan</button><button class="gh" onclick="isiKr(-1)">Kosongkan isian</button></div></div>
@@ -337,7 +344,7 @@ async function vKaryawan() {
     <div class="g3" style="margin-top:10px"><div><label for="kdef">Perusahaan untuk semua baris (opsional)</label><input id="kdef" placeholder="Isi jika Excel tidak punya kolom Perusahaan" oninput="window._imp=null;$('kpv').innerHTML=''"></div></div>
     <div class="acts"><button class="gh" onclick="periksaKr()">Periksa dulu</button><button class="sec" onclick="impKr()"${dis()}>Impor data</button></div><div id="kpv"></div></div>
   <div class="box"><h2>Daftar karyawan</h2><div class="bar"><input id="kq" placeholder="Cari nama, NIK, perusahaan…" oninput="tabelKr()"><span class="mut" id="kc"></span></div><div class="tw" id="kt"></div></div>`;
-  tabelKr();
+  tabelKr(); muatSumber();
 }
 function tabelKr() {
   const q = $('kq').value.toLowerCase(), f = [];
@@ -408,6 +415,53 @@ async function impKr() {
     for (let i = 0; i < rows.length; i += 300) { const r = await call('impKaryawan', { rows: rows.slice(i, i + 300) }); b += r.baru; u += r.ubah; }
     toast(b + ' karyawan baru, ' + u + ' diperbarui'); vKaryawan();
   });
+}
+
+/* ---------- Sumber data karyawan (spreadsheet lain) ---------- */
+async function muatSumber() {
+  try {
+    const i = await call('sumberInfo'), e = $('sinfo'); if (!e) return; const k = i.kolom;
+    e.innerHTML = (i.diatur ? `Terhubung ke sumber <code>${esc(i.id.slice(0, 10))}…</code> · kolom NIK ${esc(k.NIK)}, Nama ${esc(k.Nama)}, Departemen ${esc(k.Departemen)}, Jabatan ${esc(k.Jabatan)} · ` + (i.terakhir ? 'Sinkron terakhir <b>' + esc(i.terakhir) + '</b> (' + esc(i.hasil) + ')' : 'belum pernah sinkron') : 'Belum diatur.') +
+      `<br>Pemilik spreadsheet sumber perlu membagikannya (peran <b>Viewer</b>) ke akun <b>${esc(i.email || 'pemilik script ini')}</b>, lalu tempel linknya di bawah.`;
+    $('ssl').value = i.id || ''; $('sst').value = i.tab || ''; $('ssb').value = i.baris || 2;
+  } catch (x) { if ($('sinfo')) $('sinfo').textContent = x.message; }
+}
+function sumberSimpan() {
+  if (!$('ssl').value.trim()) return toast('Isi link atau ID spreadsheet sumber', true);
+  aksi(async () => {
+    const r = await call('sumberSimpan', { link: $('ssl').value, tab: $('sst').value, baris: Number($('ssb').value) });
+    if (/^ok:/.test(r.uji)) toast('Terhubung. ' + r.uji.slice(3) + ' baris data terbaca dari sumber'); else toast('Tersimpan, tetapi belum bisa dibaca: ' + r.uji, true);
+    muatSumber();
+  });
+}
+function sumberPeriksa() {
+  aksi(async () => {
+    $('sres').innerHTML = '<p class="mut">Membaca sumber…</p>';
+    const p = await call('sumberPeriksa');
+    const T = a => a.length ? `<div class="tw" style="max-height:300px;overflow:auto;margin-top:8px"><table><tr><th>NIK/ID</th><th>Nama</th><th>Keterangan</th></tr>${a.map(x => `<tr><td>${esc(x.NIK)}</td><td>${esc(x.Nama)}</td><td class="wr" style="min-width:240px">${esc(x.ket || '')}</td></tr>`).join('')}</table></div>` : '';
+    const H = t => `<h3 style="margin-top:14px">${t}</h3>`;
+    $('sres').innerHTML = `<div style="margin:14px 0 4px"><span class="tag g">Baru: ${p.nBaru}</span> <span class="tag o">Berubah: ${p.nUbah}</span> <span class="tag">Sama: ${p.sama}</span> <span class="tag r">Tidak lengkap: ${p.kurang.length}</span> <span class="tag r">NIK dobel: ${p.dobel.length}</span></div>` +
+      (p.nBaru ? H('Karyawan baru') + T(p.baru.map(x => ({ NIK: x.NIK, Nama: x.Nama, ket: [x.Departemen, x.Jabatan].filter(Boolean).join(' · ') }))) : '') + (p.nUbah ? H('Data yang berubah') + T(p.ubah) : '') +
+      (p.kurang.length ? H('Tidak lengkap (dilewati)') + T(p.kurang) : '') + (p.dobel.length ? H('NIK dobel (dilewati)') + T(p.dobel) : '') +
+      (p.nBaru || p.nUbah ? '<p class="mut" style="margin-top:12px">Klik <b>Sinkronkan sekarang</b> untuk menerapkan perubahan di atas.</p>' : '<p class="mut" style="margin-top:12px">Tidak ada data baru. Data karyawan sudah sama dengan sumber.</p>');
+    toast(p.nBaru || p.nUbah ? `Ada ${p.nBaru} karyawan baru dan ${p.nUbah} perubahan di sumber` : 'Tidak ada data baru di sumber');
+  });
+}
+function sumberSinkron() {
+  if (!confirm('Sinkronkan data karyawan dari spreadsheet sumber sekarang?')) return;
+  aksi(async () => {
+    const r = await call('sumberSinkron');
+    toast(r.baru || r.ubah ? `Sinkron selesai: ${r.baru} karyawan baru, ${r.ubah} diperbarui` : 'Tidak ada data baru. Data sudah sama dengan sumber.');
+    vKaryawan();
+  });
+}
+async function cekSumberDash() {
+  try {
+    const r = await call('sumberCek'), e = $('sb'); if (!r.diatur || !e) return;
+    e.innerHTML = r.baru || r.ubah
+      ? `<div class="notif w"><span>Sumber karyawan: ada <b>${r.baru}</b> karyawan baru dan <b>${r.ubah}</b> perubahan data.</span><button class="gh" onclick="go('kr')">Periksa dan sinkronkan</button></div>`
+      : `<div class="notif ok"><span>Data karyawan sudah sama dengan sumber${r.terakhir ? '. Sinkron terakhir ' + esc(r.terakhir) : ''}.</span></div>`;
+  } catch (x) { const e = $('sb'); if (e && x.message !== 'SESI_HABIS') e.innerHTML = `<div class="notif"><span>Sumber karyawan belum dapat dibaca: ${esc(x.message)}</span><button class="gh" onclick="go('kr')">Buka pengaturan</button></div>`; }
 }
 
 /* ---------- Pengguna HSE ---------- */
